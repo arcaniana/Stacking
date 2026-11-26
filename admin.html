@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>스태킹 기록 입력</title>
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#edf0f7;--card:#fff;--ink:#0e1a33;--muted:#566283;--line:#d3dae9;--pri:#2b63f2;--ok:#1fa971;--bad:#d6443a;--gold:#b9820a}
+@media(prefers-color-scheme:dark){:root{--bg:#0a1124;--card:#121c37;--ink:#ecf0ff;--muted:#97a5c8;--line:#25325c;--pri:#6c94ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Noto Sans KR","Malgun Gothic",sans-serif;padding:12px}
+main{max-width:860px;margin:0 auto;display:grid;gap:12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:0 0 10px}
+input,select,button{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{cursor:pointer;font-weight:700}button.p{background:var(--pri);border-color:var(--pri);color:#fff}button:disabled{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+#who{min-height:1.6em;font-weight:700}#msg{min-height:1.4em}.ok{color:var(--ok)}.bad{color:var(--bad)}.muted{color:var(--muted);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
+td input{width:90px;padding:4px 6px}
+.big{font-size:22px;width:130px}
+</style></head><body><main>
+<section><h1>스태킹 기록 입력</h1>
+<div class="row"><input id="key" type="password" placeholder="입력 비밀번호" style="flex:1;min-width:160px"><button id="saveKey">저장</button><a href="index.html" style="margin-left:auto">현황판 ▶</a></div>
+<div id="conn" class="muted"></div></section>
+
+<section><h2>진행 단계</h2><div class="row seg" id="stages"></div></section>
+
+<section><h2>개별 입력</h2>
+<div class="row seg" id="kind"><button data-k="t333" class="on">3-3-3</button><button data-k="t363">3-6-3</button><button data-k="cycle">사이클</button></div>
+<div class="row" style="margin-top:10px">
+<input id="no" class="big" inputmode="numeric" placeholder="번호" autocomplete="off">
+<input id="val" class="big" inputmode="decimal" placeholder="기록(초)" autocomplete="off">
+<button class="p" id="send">입력 (Enter)</button></div>
+<div id="who"></div><div id="msg"></div>
+<table id="log"><thead><tr><th>시각</th><th>종목</th><th>선수</th><th>기록</th><th></th></tr></thead><tbody></tbody></table>
+<p class="muted">번호를 치고 Enter → 기록을 치고 Enter 로 저장됩니다. 기록란을 비우고 저장하면 그 기록이 지워집니다.</p></section>
+
+<section><h2>이벤트 경기 승리 팀</h2><div id="matches" class="row"></div></section>
+
+<section><h2>사진으로 입력 (선택)</h2>
+<div class="row"><select id="pkind"><option value="t333">3-3-3</option><option value="t363">3-6-3</option><option value="cycle">사이클</option></select>
+<input type="file" id="photo" accept="image/*" multiple></div>
+<table id="pres"><tbody></tbody></table>
+<p class="muted">API 키를 설정한 경우에만 동작합니다. 읽은 값은 아래 확인 칸에 채워지며, 눈으로 확인한 뒤 "저장"을 눌러야 반영됩니다.</p></section>
+
+<section><h2>엑셀 일괄 입력</h2>
+<div class="row"><button id="tpl">양식 내려받기</button><input type="file" id="xl" accept=".xlsx,.xls,.csv">
+<select id="mode"><option value="merge">기존 데이터에 병합</option><option value="replace">전체 교체</option></select></div>
+<div id="xprev" class="muted"></div>
+<button class="p" id="xgo" disabled>시트에 반영</button>
+<p class="muted">열 이름: 번호, 학교, 학년, 이름, 결석, 3-3-3, 3-6-3, 사이클. 빈 칸은 건드리지 않습니다(병합일 때).</p></section>
+</main>
+<script>
+var CFG=window.STK||{},$=function(i){return document.getElementById(i)},players=[],kind="t333",KN={t333:"3-3-3",t363:"3-6-3",cycle:"사이클"};
+var STAGES=[["ready","준비"],["s333","3-3-3"],["s363","3-6-3"],["event","이벤트"],["cycle","사이클"],["award","시상"],["photo","포토"]];
+function say(t,c){$("msg").textContent=t;$("msg").className=c||""}
+function key(){try{return localStorage.getItem("stk-key")||""}catch(e){return""}}
+$("key").value=key();$("saveKey").onclick=function(){try{localStorage.setItem("stk-key",$("key").value)}catch(e){}say("저장했어요","ok")};
+function api(body){
+  if(!CFG.API)return Promise.reject(new Error("config.js 에 API 주소가 없어요"));
+  body.key=key();
+  return fetch(CFG.API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error||"실패");return j});
+}
+function load(){
+  if(!CFG.API){$("conn").textContent="API 주소가 비어 있어 입력할 수 없어요 (config.js 확인)";return Promise.resolve()}
+  return fetch(CFG.API+"?action=state&t="+Date.now()).then(function(r){return r.json()}).then(function(d){
+    players=d.players||[];$("conn").textContent="연결됨 · 선수 "+players.length+"명 · 단계 "+d.stage;
+    $("stages").innerHTML=STAGES.map(function(s){return '<button data-s="'+s[0]+'" class="'+(s[0]===d.stage?"on":"")+'">'+s[1]+"</button>"}).join("");
+    var j=d.jumbo||{teams:[],matches:[]},tn=j.teams.map(function(t){return t});
+    $("matches").innerHTML=j.matches.map(function(m){
+      var opts='<option value="">-</option>'+tn.map(function(t){return '<option value="'+t.id+'"'+(m.w===t.id?" selected":"")+">"+t.name+"</option>"}).join("");
+      return '<label class="muted">'+m.label+' <select data-m="'+m.id+'">'+opts+"</select></label>"}).join("");
+  }).catch(function(){$("conn").textContent="불러오지 못했어요"});
+}
+$("stages").onclick=function(e){var s=e.target.dataset.s;if(!s)return;api({action:"setStage",stage:s}).then(load).catch(function(x){say(x.message,"bad")})};
+$("matches").onchange=function(e){var m=e.target.dataset.m;if(!m)return;api({action:"setWinner",match:m,team:e.target.value}).then(function(){say("저장했어요","ok")}).catch(function(x){say(x.message,"bad")})};
+$("kind").onclick=function(e){var k=e.target.dataset.k;if(!k)return;kind=k;[].forEach.call($("kind").children,function(b){b.classList.toggle("on",b.dataset.k===k)});$("no").focus()};
+function find(no){var n=String(no).replace(/\D/g,"")*1;return players.filter(function(p){return p.no*1===n})[0]}
+$("no").oninput=function(){var p=find($("no").value);$("who").textContent=p?p.no+" "+p.name+" ("+String(p.school).replace("초등학교","초")+" "+p.grade+"학년)"+(p.absent?" · 결석":""):($("no").value?"없는 번호":"")};
+$("no").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();$("val").focus()}};
+$("val").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();send()}};
+$("send").onclick=send;
+function logRow(k,p,v,no){var tr=document.createElement("tr"),t=new Date();
+  tr.innerHTML="<td>"+t.toLocaleTimeString("ko-KR")+"</td><td>"+KN[k]+"</td><td>"+p+"</td><td>"+(v===""?"삭제":v)+'</td><td><button>취소</button></td>';
+  tr.querySelector("button").onclick=function(){api({action:"setRecord",no:no,field:k,value:""}).then(function(){tr.remove()}).catch(function(x){say(x.message,"bad")})};
+  $("log").tBodies[0].insertBefore(tr,$("log").tBodies[0].firstChild)}
+function send(){
+  var no=$("no").value,v=$("val").value.trim().replace(",",".");if(!no)return;
+  var p=find(no);if(!p){say("없는 번호예요","bad");return}
+  if(v!==""&&!(parseFloat(v)>0)){say("기록을 확인해 주세요","bad");return}
+  $("send").disabled=true;
+  api({action:"setRecord",no:no,field:kind,value:v}).then(function(){
+    logRow(kind,p.no+" "+p.name,v===""?"":parseFloat(v).toFixed(3),no);say(p.name+" "+KN[kind]+" "+(v===""?"삭제":parseFloat(v).toFixed(3))+" 저장","ok");
+    $("no").value="";$("val").value="";$("who").textContent="";$("no").focus();
+  }).catch(function(x){say(x.message,"bad")}).then(function(){$("send").disabled=false});
+}
+
+/* ----- excel ----- */
+var HEAD={"번호":"no","학교":"school","학년":"grade","이름":"name","결석":"absent","3-3-3":"t333","3-6-3":"t363","사이클":"cycle"},rowsX=[];
+$("tpl").onclick=function(){
+  var ws=XLSX.utils.aoa_to_sheet([["번호","학교","학년","이름","결석","3-3-3","3-6-3","사이클"],["01","강하초등학교",2,"홍길동","","","",""]]),wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,"선수");XLSX.writeFile(wb,"스태킹_양식.xlsx")};
+$("xl").onchange=function(e){var f=e.target.files[0];if(!f)return;
+  var rd=new FileReader();rd.onload=function(){
+    var wb=XLSX.read(rd.result,{type:"array"}),ws=wb.Sheets["선수"]||wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{defval:""});
+    rowsX=rows.map(function(r){var o={};Object.keys(r).forEach(function(k){var f=HEAD[String(k).trim()];if(f)o[f]=r[k]});
+      if(o.no===""||o.no===undefined)return null;o.no=("0"+String(o.no).replace(/\D/g,"")).slice(-2);
+      ["t333","t363","cycle"].forEach(function(f){if(o[f]!==""&&o[f]!==undefined){var n=parseFloat(String(o[f]).replace(",","."));o[f]=n>0?Math.round(n*1000)/1000:""}});
+      if(o.absent!==undefined)o.absent=String(o.absent).trim()!==""&&String(o.absent).trim()!=="0";return o}).filter(Boolean);
+    $("xprev").textContent=rowsX.length+"명을 읽었어요. 예: "+rowsX.slice(0,3).map(function(o){return o.no+" "+(o.name||"")}).join(", ");$("xgo").disabled=!rowsX.length};
+  rd.readAsArrayBuffer(f)};
+$("xgo").onclick=function(){
+  if($("mode").value==="replace"&&!confirm("전체 교체합니다. 계속할까요?"))return;
+  $("xgo").disabled=true;
+  api({action:"bulk",rows:rowsX,mode:$("mode").value}).then(function(j){$("xprev").textContent=j.count+"명 반영했어요";return load()}).catch(function(x){$("xprev").textContent=x.message}).then(function(){$("xgo").disabled=false})};
+
+/* ----- photo reading ----- */
+function shrink(file){return new Promise(function(res,rej){var im=new Image(),u=URL.createObjectURL(file);im.onload=function(){
+  var s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+  res(c.toDataURL("image/jpeg",0.85).split(",")[1]);URL.revokeObjectURL(u)};im.onerror=rej;im.src=u})}
+$("photo").onchange=function(e){
+  var files=[].slice.call(e.target.files);e.target.value="";
+  files.reduce(function(pr,f){return pr.then(function(){
+    var tr=document.createElement("tr");tr.innerHTML="<td colspan='4'>읽는 중… "+f.name+"</td>";$("pres").tBodies[0].appendChild(tr);
+    return shrink(f).then(function(b){return api({action:"readPhoto",image:b,mediaType:"image/jpeg"})}).then(function(j){
+      var p=find(j.no),k=$("pkind").value;
+      tr.innerHTML='<td><input class="pn" value="'+(j.no||"")+'" style="width:60px"></td><td>'+(p?p.name:"?")+'</td><td><input class="pv" value="'+(j.best!=null?Number(j.best).toFixed(3):"")+'"></td><td class="muted">'+(j.tries||[]).join(" / ")+(j.unsure?" ⚠ "+j.unsure:"")+'</td><td><button class="p">저장</button></td>';
+      tr.querySelector("button").onclick=function(){var no=tr.querySelector(".pn").value,v=tr.querySelector(".pv").value;
+        api({action:"setRecord",no:no,field:k,value:v}).then(function(){tr.innerHTML="<td colspan='5' class='ok'>"+no+"번 "+KN[k]+" "+v+" 저장</td>"}).catch(function(x){say(x.message,"bad")})};
+    }).catch(function(x){tr.innerHTML="<td colspan='5' class='bad'>"+f.name+": "+x.message+"</td>"})})},Promise.resolve());
+};
+load();setTimeout(function(){$("no").focus()},300);
+</script></body></html>

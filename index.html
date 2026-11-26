@@ -1,0 +1,1430 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>스피드 스태킹 대회 현황판</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+/* Layout: one landscape screen, never scrolls on a PC. Header with stage tracker, then five columns in play order: 3-3-3, 3-6-3, jumbo team event (places 1-4), cycle, overall. Sizes scale with the window so everything stays on one screen. */
+:root {
+  --font-display: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-data: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --bg: #edf0f7;
+  --surface: #ffffff;
+  --ink: #0e1a33;
+  --muted: #566283;
+  --line: #d3dae9;
+  --c333: #2b63f2;
+  --c333-ink: #1f4fcc;
+  --c363: #d92d86;
+  --c363-ink: #b01e69;
+  --ccyc: #e27d00;
+  --ccyc-ink: #965000;
+  --cevt: #0f8f7e;
+  --cevt-ink: #0a6f62;
+  --gold: #b9820a;
+  --gold-soft: #fff1c9;
+  --on-gold: #1b1300;
+  font-size: clamp(8px, min(calc(0.5vw + 6px), 1.7vh), 20px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a1124;
+    --surface: #121c37;
+    --ink: #ecf0ff;
+    --muted: #97a5c8;
+    --line: #25325c;
+    --c333: #6c94ff;
+    --c333-ink: #8fb0ff;
+    --c363: #ff6fb4;
+    --c363-ink: #ff8ec6;
+    --ccyc: #ffae3d;
+    --ccyc-ink: #ffc06a;
+    --cevt: #3fd0bd;
+    --cevt-ink: #6fe0d0;
+    --gold: #ffcb45;
+    --gold-soft: #3a2e0b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0a1124;
+  --surface: #121c37;
+  --ink: #ecf0ff;
+  --muted: #97a5c8;
+  --line: #25325c;
+  --c333: #6c94ff;
+  --c333-ink: #8fb0ff;
+  --c363: #ff6fb4;
+  --c363-ink: #ff8ec6;
+  --ccyc: #ffae3d;
+  --ccyc-ink: #ffc06a;
+  --cevt: #3fd0bd;
+  --cevt-ink: #6fe0d0;
+  --gold: #ffcb45;
+  --gold-soft: #3a2e0b;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 1rem/1.3 var(--font-body);
+  display: flex;
+  flex-direction: column;
+  padding-block: 0.7rem 0.8rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.board { flex: 1; min-height: 0; width: 100%; max-width: 2000px; margin-inline: auto; display: flex; flex-direction: column; gap: 0.6rem; }
+
+/* header */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem 1.2rem; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+.cups { width: 2.6rem; height: auto; flex: none; }
+.cups .a { fill: var(--c333); }
+.cups .b { fill: var(--c363); }
+.cups .c { fill: var(--ccyc); }
+.kicker { margin: 0; color: var(--muted); font-size: 0.85rem; font-weight: 500; letter-spacing: 0.03em; }
+h1 { margin: 0; font: 400 1.8rem/1.1 var(--font-display); white-space: nowrap; }
+.stages { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.stages li { display: flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.7rem; border: 1.5px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 0.9rem; font-weight: 500; white-space: nowrap; }
+.stages li[data-s="done"] { background: var(--surface); }
+.stages li[data-s="done"]::before { content: "✓"; font-weight: 700; }
+.stages li[data-s="now"] { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 700; }
+.stages li[data-s="now"]::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--gold); }
+.live { display: flex; align-items: center; gap: 0.45rem; color: var(--muted); font-size: 0.85rem; }
+.live .dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--muted); flex: none; }
+.live[data-s="ok"] .dot { background: #1fa971; }
+.live[data-s="bad"] .dot { background: #d6443a; }
+.live time { font-family: var(--font-data); font-variant-numeric: tabular-nums; color: var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .live[data-s="ok"] .dot { animation: beat 2.4s ease-in-out infinite; }
+  .stages li[data-s="now"]::before { animation: beat 1.6s ease-in-out infinite; }
+}
+@keyframes beat { 50% { opacity: 0.35; } }
+
+/* columns */
+.cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr 0.95fr 1fr 1.15fr; grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 0.6rem; }
+.col { container-type: inline-size; min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.col-head { display: flex; align-items: center; gap: 0.4rem; flex-wrap: nowrap; height: 3.2rem; box-sizing: border-box; flex: none; overflow: hidden; padding: 0 0.7rem; background: color-mix(in srgb, var(--ec) 13%, var(--surface)); }
+.col-head h3 { margin: 0; font: 400 1.5rem/1 var(--font-display); color: var(--ec-ink); white-space: nowrap; }
+.col-head .sub { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+.col-head .cnt { margin-left: auto; color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.tag { font-size: 0.7rem; font-weight: 700; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1.5px solid var(--line); color: var(--muted); white-space: nowrap; }
+.tag.final { border-color: var(--gold); background: var(--gold-soft); color: var(--ink); }
+
+.list { flex: 1; min-height: 0; list-style: none; margin: 0; padding: 0.2rem 0.4rem 0.4rem; display: grid; grid-template-rows: repeat(20, minmax(0, 1fr)); }
+.list li { min-height: 0; overflow: hidden; display: grid; grid-template-columns: 1.7rem minmax(0, 1fr) auto; align-items: center; gap: 0.4rem; padding-inline: 0.35rem; border-top: 1px solid var(--line); }
+.list li:first-child { border-top-color: transparent; }
+.list li.win { background: var(--gold-soft); border-radius: 8px; border-top-color: transparent; box-shadow: inset 0 0 0 1.5px var(--gold); }
+.list li.win + li { border-top-color: transparent; }
+.list li.ex { color: var(--muted); }
+.list li.empty .rn { opacity: 0.35; }
+.rn { font: 700 0.95rem var(--font-data); color: var(--muted); text-align: center; }
+.list li.win .rn { color: var(--ink); }
+.cell { display: flex; align-items: baseline; gap: 0.4rem; min-width: 0; }
+.nm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.2rem; font-weight: 700; }
+.no { flex: none; font: 700 0.95rem var(--font-data); font-variant-numeric: tabular-nums; }
+.sc { flex: none; white-space: nowrap; color: var(--muted); font-size: 0.85rem; font-weight: 500; }
+.mk { flex: none; font-style: normal; font-size: 0.7rem; font-weight: 700; padding: 0 0.4rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); align-self: center; }
+.list li.win .mk { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+.rt { font: 700 1.15rem var(--font-data); font-variant-numeric: tabular-nums; text-align: right; }
+
+/* jumbo team event: match order / final ranking and roster views, switching every 5 seconds */
+.jbody { flex: 1; min-height: 0; overflow: hidden; padding: 0.5rem 0.6rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.mc { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 0; padding: 0.1rem 0.4rem; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.mc.sf { background: color-mix(in srgb, var(--cevt) 16%, var(--surface)); }
+.mc.fn { background: color-mix(in srgb, var(--cevt) 28%, var(--surface)); border-color: var(--cevt); }
+.mc.next { border-color: var(--cevt); box-shadow: 0 0 0 2px var(--cevt); background: var(--gold-soft); }
+.mc.fin { opacity: 0.75; }
+.ml { display: flex; align-items: center; justify-content: space-between; font-size: 1.15rem; line-height: 1.1; font-weight: 700; color: var(--cevt-ink); }
+.nx { font-style: normal; font-size: 0.9rem; padding: 0.02rem 0.55rem; border-radius: 99px; background: var(--cevt); color: #fff; }
+.nx.dn { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+.mt { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 0.4rem; font-size: 1.3rem; }
+.jt { overflow: hidden; display: flex; flex-direction: column; gap: 0.05rem; font-weight: 700; padding: 0.05rem 0.35rem; border-radius: 6px; min-width: 0; }
+.jt .tn { font-size: 2.2rem; line-height: 1.1; }
+.jt .tmb { display: flex; flex-direction: column; gap: 0; font-size: 1.3rem; font-weight: 700; line-height: 1.25; color: var(--ink); }
+.jt + .vs + .jt .tmb { align-items: flex-end; }
+.jt .tmb i { font-style: normal; white-space: nowrap; }
+.jt + .vs + .jt { text-align: right; }
+.jt.w { background: var(--gold-soft); box-shadow: inset 0 0 0 1.5px var(--gold); }
+.jt.l { color: var(--muted); font-weight: 400; }
+.wt { font-style: normal; font-weight: 400; font-size: 0.62em; color: var(--muted); }
+.vs { font-size: 0.9rem; color: var(--muted); align-self: start; padding-top: 0.55rem; }
+.rank { list-style: none; margin: auto 0; padding: 0; display: flex; flex-direction: column; gap: 0.8rem; }
+.rank li { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.7rem 0.9rem; border: 1px solid var(--line); border-radius: 10px; }
+.rank li.r1 { border-color: var(--gold); background: var(--gold-soft); box-shadow: inset 0 0 0 1.5px var(--gold); }
+.rank b { font-size: 1.15rem; color: var(--muted); }
+.rank li.r1 b { color: var(--ink); }
+.rank span { font-size: 2rem; font-weight: 700; }
+.rank .tb { display: flex; flex-direction: column; gap: 0.1rem; margin-top: 0.3rem; }
+.rank .tb strong { font-size: 1.9rem; font-weight: 900; line-height: 1.15; }
+.rank .tm { display: flex; flex-wrap: wrap; gap: 0 0.7rem; font-size: 1.3rem; font-weight: 700; line-height: 1.3; }
+.rank .tm .mb { font-style: normal; white-space: nowrap; }
+.rost { flex: 1; min-height: 0; list-style: none; margin: 0; padding: 0.4rem 0.6rem; display: grid; grid-auto-rows: minmax(0, 1fr); }
+.rost li { min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; padding: 0.1rem 0.2rem; border-top: 1px solid var(--line); }
+.rost li:first-child { border-top-color: transparent; }
+.rost b { font-size: 1.3rem; }
+.rost b em { font-style: normal; font-weight: 500; font-size: 1rem; color: var(--muted); margin-left: 0.4rem; }
+.rost span { color: var(--ink); font-size: 1.4rem; font-weight: 700; line-height: 1.25; display: flex; flex-wrap: wrap; gap: 0 0.8rem; }
+.rost .mb { font-style: normal; white-space: nowrap; }
+
+/* page indicator: 20 ranks at a time, next page every 5 seconds */
+.pager { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; font-weight: 700; color: var(--ink); padding: 0.15rem 0.7rem; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); white-space: nowrap; }
+.dots { display: flex; gap: 0.25rem; }
+.dots i { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--line); }
+.dots i.on { background: var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .cols.flip .list { animation: flip 0.4s ease; }
+  .cols.flipj .jbody, .cols.flipj .rost { animation: flip 0.4s ease; }
+}
+@keyframes flip { from { opacity: 0.25; } to { opacity: 1; } }
+
+/* only very narrow windows scroll */
+@media (max-width: 720px) {
+  html, body { height: auto; }
+  .cols { grid-template-columns: minmax(0, 1fr); }
+  .list { grid-template-rows: none; }
+  .list li { min-height: 2.6rem; }
+  h1 { white-space: normal; }
+}
+
+/* team draw button and overlay */
+.drawbtn { margin-left: auto; white-space: nowrap; flex: none; font: 700 1rem var(--font-body); padding: 0.25rem 0.9rem; border-radius: 99px; border: 0; cursor: pointer; background: var(--cevt); color: #fff; }
+.drawbtn.armed { background: #c0392b; }
+.col-head .cnt { margin-left: auto; }
+.draw { position: fixed; inset: 0; z-index: 50; background: var(--bg); }
+.draw[hidden] { display: none; }
+.dw { height: 100%; box-sizing: border-box; padding: 1rem 1.4rem; display: flex; flex-direction: column; gap: 0.8rem; }
+.dh { display: flex; align-items: center; gap: 1rem; }
+.dh h2 { margin: 0; font: 400 2rem/1 var(--font-display); color: var(--cevt-ink); }
+.dprog { color: var(--muted); font: 500 1.1rem var(--font-data); }
+.dbtn { margin-left: auto; font: 700 1rem var(--font-body); padding: 0.4rem 1.2rem; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.dslot { display: flex; align-items: center; justify-content: center; gap: 1.6rem; padding: 1rem; border-radius: 16px; background: var(--surface); border: 2px solid var(--cevt); }
+.dteam { font: 400 2.6rem/1 var(--font-display); color: var(--cevt-ink); min-width: 7rem; text-align: center; }
+.dname { font: 700 3.4rem/1.1 var(--font-body); min-width: 14rem; text-align: center; }
+.dname.got { color: var(--gold); animation: pop 0.35s ease; }
+.dteams { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 0.6rem; }
+.dt { min-height: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0.5rem 0.8rem; display: flex; flex-direction: column; }
+.dt.pick { border-color: var(--cevt); box-shadow: 0 0 0 3px var(--cevt); }
+.dt h4 { margin: 0 0 0.3rem; font: 400 1.6rem/1 var(--font-display); color: var(--cevt-ink); }
+.dt ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.15rem; }
+.dt li { font: 700 1.4rem/1.25 var(--font-body); animation: pop 0.35s ease; }
+.dpool { display: flex; flex-wrap: wrap; gap: 0.3rem; max-height: 5.5rem; overflow: hidden; }
+.dpool i { font-style: normal; font-size: 0.9rem; padding: 0.1rem 0.5rem; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+.dpool i.hot { background: var(--cevt); border-color: var(--cevt); color: #fff; }
+@keyframes pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.pausebtn { flex: none; font: 700 0.95rem var(--font-body); padding: 0.3rem 0.9rem; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.pausebtn.on { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+
+/* larger titles, fixed header geometry (nothing moves when the pause button is used) */
+.top { flex-wrap: nowrap; }
+.kicker { font-size: 1.05rem; white-space: nowrap; }
+.brand { flex: none; }
+h1 { font-size: 2.4rem; }
+.stages li { font-size: 1.1rem; padding: 0.25rem 0.85rem; }
+.col-head { height: 4rem; }
+.col-head h3 { font-size: 2.1rem; }
+.tag { font-size: 0.9rem; }
+.col-head .cnt { font-size: 1.05rem; }
+.drawbtn { font-size: 1.15rem; }
+.pager { width: 8.5rem; box-sizing: border-box; flex: none; text-align: center; }
+.pager[hidden] { display: flex; visibility: hidden; }
+.live { width: auto; min-width: 0; gap: 0.3rem; flex: none; white-space: nowrap; font-size: 1rem; }
+.live time { display: inline-block; width: 8ch; text-align: left; }
+.pausebtn { width: 8.5rem; text-align: center; font-size: 1.05rem; }
+#reload { width: 9.5rem; white-space: nowrap; }
+.pausebtn { white-space: nowrap; }
+
+/* draw overlay: bigger centered team cards */
+.dt { align-items: stretch; text-align: center; padding: 0.5rem 0.6rem; }
+.dt h4 { font-size: 2.6rem; margin: 0 0 0.2rem; }
+.dt ul { flex: 1; min-height: 0; justify-content: space-evenly; align-items: center; gap: 0; }
+.dt li { font-size: 2.1rem; line-height: 1.2; white-space: nowrap; }
+.dpool { max-height: 4.2rem; }
+
+/* draw overlay: team cards with their own title bar, larger and lower */
+.dslot { margin-bottom: 0.4rem; }
+.dteams { gap: 0.8rem; }
+.dt { padding: 0; border-radius: 14px; }
+.dt h4 { margin: 0; padding: 0.4rem 0.6rem; font-size: 2.6rem; text-align: center; background: var(--cevt); color: #fff; }
+.dt.pick h4 { background: var(--gold); color: var(--on-gold); }
+.dt ul { padding: 0.5rem 0.4rem; }
+.dt li { font-size: 2.5rem; }
+
+.darrow { font: 400 3rem/1 var(--font-display); color: var(--muted); }
+.dname { min-width: 16rem; }
+.dteam { font-size: 4rem; min-width: 12rem; }
+.dteam.got { color: var(--gold); animation: pop 0.35s ease; }
+
+.dmode { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; align-items: stretch; }
+.dm { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem; border: 2px solid var(--cevt); border-radius: 18px; background: var(--surface); color: var(--ink); cursor: pointer; padding: 1rem; font-family: var(--font-body); }
+.dm b { font: 400 3rem/1.1 var(--font-display); color: var(--cevt-ink); }
+.dm span { font-size: 1.4rem; color: var(--muted); }
+.dm:hover { background: var(--gold-soft); border-color: var(--gold); }
+
+.jfoot { flex: none; padding: 0.4rem 0.6rem 0.6rem; }
+.jfoot .drawbtn { display: block; width: 100%; margin: 0; padding: 0.55rem 0.5rem; font-size: 1.4rem; border-radius: 12px; }
+
+/* draw slot: name | arrow | team, with the arrow exactly in the middle */
+.dslot { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 1.6rem; align-items: center; justify-items: stretch; }
+.dslot .dname, .dslot .dteam { min-width: 0; text-align: center; white-space: nowrap; }
+.dslot .darrow { text-align: center; }
+
+/* draw overlay: taller team cards, content centered both ways, bigger team titles */
+.dw { padding: 0.6rem 1.2rem; gap: 0.5rem; }
+.dslot { padding: 0.4rem 1rem; margin-bottom: 0; }
+.dpool { max-height: 2.6rem; }
+.dteams { gap: 0.7rem; }
+.dt { display: flex; flex-direction: column; }
+.dt h4 { font-size: 4.4rem; line-height: 1.1; padding: 0.5rem 0.6rem; flex: none; }
+.dt ul { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; text-align: center; }
+.dt li { width: 100%; text-align: center; }
+
+/* draw slot: name and team hug the arrow so the trio reads as one centered group */
+.dslot { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 2rem; }
+.dslot .dname { text-align: right; font-family: var(--font-display); font-weight: 400; font-size: 4rem; min-width: 0; }
+.dslot .dteam { text-align: left; font-size: 4.6rem; min-width: 0; }
+
+.dslot.fin { display: flex; justify-content: center; }
+.dslot.fin .darrow, .dslot.fin .dteam { display: none; }
+.dslot.fin .dname { text-align: center; }
+
+/* titles: heavy Noto Sans KR (balanced top/bottom space) */
+h1, .col-head h3, .dh h2, .dteam, .dt h4, .darrow, .dm b, .dslot .dname { font-weight: 900; letter-spacing: -0.01em; }
+/* draw overlay always fits the window */
+.draw { overflow: hidden; }
+.dw { height: 100%; overflow: hidden; }
+.dteams { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.dt { min-height: 0; }
+.dt h4 { font-size: clamp(2rem, 7vh, 4.4rem); padding: 0.3rem 0.6rem; line-height: 1.2; }
+.dt li { font-size: clamp(1.3rem, 4vh, 2.5rem); }
+.dslot .dname { font-size: clamp(2rem, 6vh, 4rem); }
+.dslot .dteam { font-size: clamp(2.2rem, 7vh, 4.6rem); }
+
+/* reveal: the text grows in place (anchored to its own edge, so it does not slide sideways) */
+@keyframes grow { 0% { transform: scale(0.5); opacity: 0.4; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+.dslot .dteam.got { transform-origin: left center; animation: grow 0.4s ease-out; }
+.dslot .dname.got { transform-origin: right center; animation: grow 0.4s ease-out; }
+
+.dstart { flex: 1; display: flex; align-items: center; justify-content: center; }
+.dgo { font: 900 clamp(3rem, 12vh, 7rem)/1.1 var(--font-display); padding: 0.5em 1.6em; border: 0; border-radius: 0.4em; background: var(--cevt); color: #fff; cursor: pointer; box-shadow: 0 0.2em 0 var(--cevt-ink); }
+.dgo:hover { background: var(--cevt-ink); }
+.dgo:active { transform: translateY(0.08em); box-shadow: 0 0.1em 0 var(--cevt-ink); }
+
+/* page pill: same size as the stage pills, tappable while paused */
+.pager { font-size: 1.1rem; padding: 0.25rem 0.85rem; width: auto; min-width: 8.5rem; justify-content: center; box-sizing: border-box; }
+.pager.tap { cursor: pointer; border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold-soft); user-select: none; }
+.pager.tap::after { content: "▶"; font-size: 0.8em; color: var(--muted); }
+
+.jfoot { display: flex; gap: 0.5rem; }
+.jfoot .drawbtn { flex: 1 1 0; width: auto; }
+.jfoot .awbtn, .jfoot .lkbtn { min-width: 0; padding-left: 0.2rem; padding-right: 0.2rem; font-size: 1.2rem; }
+.jfoot .awbtn { background: var(--ink); color: var(--bg); box-shadow: none; }
+.jfoot .drawbtn.rst { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); }
+.jfoot .drawbtn.rst.armed { background: #c0392b; border-color: #c0392b; color: #fff; }
+.jfoot .drawbtn:disabled { opacity: 0.4; cursor: default; }
+
+/* lucky prize */
+.lres { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; padding: 2rem 4rem; border: 3px solid var(--cevt); border-radius: 24px; background: var(--surface); min-width: 20rem; }
+.lres .ln { font: 900 clamp(3rem, 12vh, 7rem)/1.1 var(--font-display); }
+.lres .ls { font: 700 clamp(1.4rem, 4vh, 2.4rem)/1.2 var(--font-body); color: var(--muted); min-height: 1.2em; }
+.lbye { display: flex; flex-direction: column; align-items: center; gap: 1.2rem; text-align: center; }
+.lbye > span { opacity: 0; animation: lin 0.9s ease-out forwards; }
+.lbye > span:nth-child(1) { animation-delay: 0.3s; }
+.lbye > span:nth-child(2) { animation-delay: 2.1s; }
+.lbye > span:nth-child(3) { animation-delay: 3.9s; }
+.lbye > span:nth-child(4) { animation-delay: 5.7s; }
+.lbye > span:nth-child(5) { animation-delay: 7.5s; }
+@keyframes lin { from { opacity: 0; transform: translateY(18px) scale(0.96); } to { opacity: 1; transform: none; } }
+.lbye .b0 { font: 700 clamp(1.6rem, 5vh, 3rem)/1.35 var(--font-body); color: var(--ink); }
+.lbye .b1 { font: 900 clamp(3.5rem, 14vh, 8rem)/1.15 var(--font-display); color: var(--ink); }
+.lbye .b2 { font: 700 clamp(1.4rem, 4vh, 2.4rem)/1.3 var(--font-body); color: var(--muted); }
+.lbye .b4 { white-space: nowrap; font: 700 2.3vw/1.5 var(--font-body); color: var(--ink); }
+.lbye .b5 { white-space: nowrap; font: 900 min(3.1vw, 8vh)/1.2 var(--font-display); color: var(--ink); }
+.lbye .b5 em { font-style: normal; color: var(--cevt); }
+.lbye .b3 { font: 900 clamp(2.6rem, 8vh, 4.8rem)/1.2 var(--font-display); color: var(--cevt); }
+.awc { display: flex; flex-direction: column; align-items: center; gap: 0.8rem; padding: 2.2rem 4.5rem; border: 3px solid var(--gold); border-radius: 24px; background: var(--gold-soft); text-align: center; animation: grow 0.5s ease-out; max-width: 90%; }
+.awc.intro { background: transparent; border: 0; padding: 0; max-width: none; }
+.awc.intro .an { font-size: min(16vh, 11vw); white-space: nowrap; }
+.awc.top { border-width: 5px; }
+.awc .at { font: 900 clamp(1.8rem, 6vh, 3.4rem)/1.2 var(--font-display); padding: 0.1em 0.9em; border-radius: 999px; background: var(--gold); color: var(--on-gold); }
+.awc .an { font: 900 clamp(3.2rem, 13vh, 8rem)/1.15 var(--font-display); color: var(--ink); }
+.awc .al { font: 700 clamp(1.3rem, 4vh, 2.4rem)/1.35 var(--font-body); color: var(--muted); }
+.awc .ar { font: 900 clamp(2.4rem, 8vh, 5rem)/1.1 var(--font-mono, "JetBrains Mono", monospace); color: var(--ink); }
+.dbtn:disabled { opacity: 0.4; }
+.lstart { display: flex; flex-direction: column; align-items: center; gap: 2rem; }
+.lstart .lt { font: 900 clamp(2rem, 7vh, 4rem)/1.2 var(--font-display); color: var(--ink); }
+.lwin { display: flex; flex-direction: column; gap: 1.6rem; align-items: center; }
+.lwin .lres { padding: 1.2rem 4rem; }
+.lwin .lres .ln { font-size: clamp(2.6rem, 9vh, 5.5rem); }
+.lres.got { border-color: var(--gold); background: var(--gold-soft); animation: grow 0.5s ease-out; }
+.lact { display: flex; justify-content: center; gap: 1rem; padding-bottom: 1.5rem; }
+.mk.lk { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+
+
+.jfoot { display: flex; flex-direction: column; gap: 0.4rem; }
+.jrow { display: flex; gap: 0.5rem; }
+.jrow .drawbtn { flex: 1 1 0; width: auto; margin: 0; }
+.jfoot .lkbtn { background: var(--gold); color: var(--on-gold); box-shadow: none; }
+.jfoot .lkbtn:disabled { background: var(--surface); color: var(--muted); border: 1.5px solid var(--line); opacity: 0.6; }
+
+.jfoot .ordbtn { background: var(--surface); color: var(--c333-ink); border: 1.5px solid var(--c333); box-shadow: none; }
+.jfoot .ordbtn.armed { background: #c0392b; border-color: #c0392b; color: #fff; }
+
+.list li.queue .nm, .list li.queue .no { color: var(--muted); }
+.list li.queue .rt { color: var(--muted); font-size: 0.8rem; }
+.list li.nextup { background: color-mix(in srgb, var(--c333) 12%, var(--surface)); border-radius: 8px; box-shadow: inset 0 0 0 1.5px var(--c333); }
+.list li.nextup .nm, .list li.nextup .no { color: var(--ink); }
+/* ===== GitHub Pages version: tabs, always-visible calling order, print ===== */
+.tabs { display: flex; gap: 0.5rem; flex: none; }
+.tab { flex: 1 1 0; font: 900 1.7rem/1 var(--font-display); padding: 0.55rem 0.4rem; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.6rem; }
+.tab em { font: 500 1rem var(--font-data); font-style: normal; color: var(--muted); }
+.tab.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.tab.on em { color: var(--bg); opacity: 0.8; }
+.cols.pane-two { grid-template-columns: 1fr 1fr; }
+.cols.pane-one { grid-template-columns: 1fr; }
+.list.two { grid-template-columns: 1fr 1fr; grid-auto-flow: column; column-gap: 0.8rem; grid-template-rows: none; }
+.list.two li { grid-template-columns: 1.9rem minmax(0, 1fr) auto; }
+.list.two li:nth-child(1) { border-top-color: transparent; }
+.list li.done .nm, .list li.done .no { color: var(--muted); font-weight: 500; }
+.list li.done .rt { color: var(--muted); }
+.list li.nextup { background: var(--gold-soft); box-shadow: inset 0 0 0 2px var(--gold); border-radius: 8px; }
+.list li.nextup .nm { font-size: 1.35rem; }
+.list li.soon { background: color-mix(in srgb, var(--gold) 12%, var(--surface)); border-radius: 8px; }
+.mk.soonmk { background: transparent; }
+.list li.nextup .mk { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+.wait { color: var(--muted); font-size: 1.1rem; }
+.cols.pane-two .col, .cols.pane-one .col { min-width: 0; }
+.jp .jbody { overflow: auto; }
+.jp .jt .tn { font-size: 1.7rem; }
+.jp .jt .tmb { font-size: 1rem; }
+.cols:has(.jp) { grid-template-columns: 1.3fr 1fr; }
+.rost li { overflow: visible; }
+.ops { flex: none; display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end; }
+.ops .drawbtn { margin: 0; font-size: 1.05rem; padding: 0.4rem 1.1rem; box-shadow: none; }
+.ops .drawbtn.rst { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); }
+.ops .drawbtn.rst.armed { background: #c0392b; border-color: #c0392b; color: #fff; }
+.ops .awbtn { background: var(--ink); color: var(--bg); }
+.ops .lkbtn { background: var(--gold); color: var(--on-gold); }
+.ops .ordbtn { background: var(--surface); color: var(--c333-ink); border: 1.5px solid var(--c333); }
+.ops .pdfbtn { background: var(--surface); color: var(--ink); border: 1.5px solid var(--ink); }
+.ops .drawbtn:disabled { opacity: 0.35; cursor: default; }
+#print { display: none; }
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body { height: auto; background: #fff; color: #000; display: block; padding: 0; }
+  .board, .draw { display: none !important; }
+  #print { display: block; font: 10pt/1.35 "Noto Sans KR", "Malgun Gothic", sans-serif; }
+  #print .pg { break-after: page; }
+  #print .pg:last-child { break-after: auto; }
+  #print h1 { font-size: 20pt; margin: 0 0 2mm; }
+  #print .pk { margin: 0 0 6mm; color: #444; }
+  #print h2 { font-size: 13pt; margin: 5mm 0 2mm; border-bottom: 1.5px solid #000; padding-bottom: 1mm; }
+  #print h2 small { font-size: 8.5pt; font-weight: 400; color: #555; margin-left: 2mm; }
+  #print h3 { font-size: 11pt; margin: 0 0 1.5mm; }
+  #print table.t { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  #print table.t th, #print table.t td { border: 0.5pt solid #888; padding: 0.9mm 1.6mm; text-align: left; }
+  #print table.t th { background: #e9e9e9; }
+  #print table.t td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  #print table.t tr.hl td { background: #fff1c9; }
+  #print table.s { font-size: 8.5pt; }
+  #print .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  #print .tm { font-size: 8.5pt; line-height: 1.6; margin-top: 3mm; }
+  #print tr { break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+</style></head><body>
+<div class="board">
+  <header class="hl">
+    <div class="brand">
+      <svg class="cups" viewBox="0 0 60 44" aria-hidden="true">
+        <polygon class="c" points="22,16 38,16 35,4 25,4" />
+        <polygon class="b" points="13,29 29,29 26,17 16,17" />
+        <polygon class="b" points="31,29 47,29 44,17 34,17" />
+        <polygon class="a" points="4,42 20,42 17,30 7,30" />
+        <polygon class="a" points="22,42 38,42 35,30 25,30" />
+        <polygon class="a" points="40,42 56,42 53,30 43,30" />
+      </svg>
+      <div>
+        <p class="kicker" id="kick"></p>
+        <h1 id="ttl">스피드 스태킹 대회 현황판</h1>
+      </div>
+    </div>
+    <ol class="stages" id="stages" aria-label="진행 단계"></ol>
+    <div class="live" id="live" data-s="wait" aria-live="polite">
+      <span class="dot"></span><span id="liveText">연결 중</span><time id="liveTime"></time>
+    </div>
+    <button type="button" class="pausebtn" id="reload">↻ 새로고침</button>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="종목"></nav>
+  <div class="draw" id="draw" hidden></div>
+  <main class="cols" id="cols"></main>
+  <div class="ops" id="ops"></div>
+</div>
+<div id="print"></div>
+
+<script id="logic">
+function round2(x) { return Math.round(x * 1000) / 1000; }
+function num(v) { return typeof v === "number" && isFinite(v) && v > 0 ? v : null; }
+function collate(a, b) { return String(a).localeCompare(String(b), "ko"); }
+function withRanks(arr, keyFn) {
+  var rank = 0, prev = null, count = {};
+  arr.forEach(function (p, i) {
+    var k = keyFn(p);
+    if (i === 0 || k !== prev) { rank = i + 1; prev = k; }
+    p.rank = rank;
+    count[rank] = (count[rank] || 0) + 1;
+  });
+  arr.forEach(function (p) { p.tie = count[p.rank] > 1; });
+  return arr;
+}
+var PAGE_SIZE = 20;
+function pageCount(res) {
+  var m = res.overallRows.length;
+  res.events.forEach(function (e) { if (e.rows.length > m) m = e.rows.length; });
+  return Math.max(1, Math.ceil(m / PAGE_SIZE));
+}
+/* overall tie-break: better 사이클, then 3-6-3, then 3-3-3 (events without a record count as equal) */
+function tieCmp(a, b) {
+  return (a.cycle || 0) - (b.cycle || 0) || (a.t363 || 0) - (b.t363 || 0) || (a.t333 || 0) - (b.t333 || 0);
+}
+function tieKey(p) { return p.total + "|" + (p.cycle || 0) + "|" + (p.t363 || 0) + "|" + (p.t333 || 0); }
+function compute(raw) {
+  var EV = [
+    { key: "t333", label: "3-3-3" },
+    { key: "t363", label: "3-6-3" },
+    { key: "cycle", label: "사이클" }
+  ];
+  var list = raw.map(function (p) {
+    return {
+      id: p.id,
+      name: String(p.name || "").trim() || "이름 없음",
+      school: p.school || "",
+      grade: p.grade, cls: p.cls, no: p.no,
+      t333: num(p.t333), t363: num(p.t363), cycle: num(p.cycle)
+    };
+  });
+  var full = list.filter(function (p) { return p.t333 !== null && p.t363 !== null && p.cycle !== null; })
+    .map(function (p) { return Object.assign({}, p, { total: round2(p.t333 + p.t363 + p.cycle) }); });
+  full.sort(function (a, b) { return a.total - b.total || tieCmp(a, b) || collate(a.name, b.name); });
+  withRanks(full, tieKey);
+  /* running total: sum of the events that have records so far, for students who have all of them */
+  var active = EV.filter(function (ev) { return list.some(function (p) { return p[ev.key] !== null; }); });
+  var running = list.filter(function (p) { return active.length > 0 && active.every(function (ev) { return p[ev.key] !== null; }); })
+    .map(function (p) {
+      var t = 0; active.forEach(function (ev) { t += p[ev.key]; });
+      return Object.assign({}, p, { total: round2(t) });
+    });
+  running.sort(function (a, b) { return a.total - b.total || tieCmp(a, b) || collate(a.name, b.name); });
+  withRanks(running, tieKey);
+  /* everyone stays on the overall board: students without the needed records follow, unranked, in number order */
+  var inRunning = {};
+  running.forEach(function (p) { inRunning[p.id] = true; });
+  var rest = list.filter(function (p) { return !inRunning[p.id]; }).map(function (p) {
+    return Object.assign({}, p, { total: null, rank: null, tie: false });
+  });
+  rest.sort(function (a, b) {
+    var x = parseFloat(a.no), y = parseFloat(b.no);
+    return (isNaN(x) || isNaN(y)) ? collate(a.name, b.name) : x - y || collate(a.name, b.name);
+  });
+  var overall = full.slice(0, 5);
+  var overallTie = full.length > 5 && tieKey(full[5]) === tieKey(full[4]);
+  var medal = {};
+  overall.forEach(function (p) { medal[p.id] = true; });
+  var built = {};
+  EV.forEach(function (ev) {
+    var rows = list.filter(function (p) { return p[ev.key] !== null; })
+      .map(function (p) { return Object.assign({}, p, { time: p[ev.key] }); });
+    rows.sort(function (a, b) { return a.time - b.time || collate(a.name, b.name); });
+    withRanks(rows, function (p) { return p.time; });
+    rows.forEach(function (r) { r.excluded = !!medal[r.id]; r.takenBy = null; });
+    built[ev.key] = rows;
+  });
+  /* One event prize per student. A student who leads several events keeps the
+     one that comes first in PRIORITY (cycle, then 3-6-3, then 3-3-3); the
+     other prizes go to the next eligible student. Overall top 3 are out. */
+  var PRIORITY = ["cycle", "t363", "t333"];
+  var awarded = {}, winners = {};
+  PRIORITY.forEach(function (key) {
+    var elig = built[key].filter(function (r) { return !r.excluded && !awarded[r.id]; });
+    var w = elig[0] || null;
+    if (w) awarded[w.id] = key;
+    winners[key] = { winner: w, tie: !!(w && elig[1] && elig[1].time === w.time) };
+  });
+  var events = EV.map(function (ev) {
+    var rows = built[ev.key];
+    rows.forEach(function (r) { if (awarded[r.id] && awarded[r.id] !== ev.key) r.takenBy = awarded[r.id]; });
+    return {
+      key: ev.key, label: ev.label, count: rows.length,
+      done: list.length > 0 && rows.length === list.length,
+      winner: winners[ev.key].winner,
+      winnerTie: winners[ev.key].tie,
+      rows: rows
+    };
+  });
+  return {
+    total: list.length, overall: overall, overallRows: running.concat(rest),
+    overallCount: running.length + rest.length, overallLabels: active.map(function (e) { return e.label; }), overallTie: overallTie,
+    overallDone: list.length > 0 && full.length === list.length,
+    events: events
+  };
+}
+function pad2(n) {
+  if (n === undefined || n === null || n === "") return "";
+  return typeof n === "number" && n < 10 ? "0" + n : String(n);
+}
+function personLabel(p) { return (p.no !== undefined && p.no !== null && p.no !== "" ? pad2(p.no) + " " : "") + p.name; }
+function jumboView(j, players, drawn) {
+  var byId = {};
+  (players || []).forEach(function (p) { byId[p.id] = p; });
+  var teams = {}, order = [];
+  ((j && j.teams) || []).forEach(function (t) {
+    var ids = drawn && drawn[t.id] ? drawn[t.id] : (t.members || []);
+    teams[t.id] = {
+      id: t.id, name: String(t.name || t.id),
+      members: ids.filter(function (id) { return !!byId[id]; }).map(function (id) { return personLabel(byId[id]); })
+    };
+    order.push(t.id);
+  });
+  var raw = (j && j.matches) || [], mm = {};
+  raw.forEach(function (m) { mm[m.id] = m; });
+  function winner(id) { var m = mm[id]; return m && m.w && teams[m.w] ? m.w : null; }
+  function loser(id) {
+    var m = mm[id], w = winner(id);
+    if (!m || !w) return null;
+    var x = ends(m);
+    return x[0] === w ? x[1] : x[0];
+  }
+  function ends(m) {
+    if (m.from) return [winner(m.from[0]), winner(m.from[1])];
+    return [m.a || null, m.b || null];
+  }
+  function nm(id) { return id && teams[id] ? teams[id].name : null; }
+  var list = raw.map(function (m, i) {
+    var e = ends(m), w = winner(m.id);
+    return {
+      id: m.id, label: String(m.label || ""), order: i,
+      a: nm(e[0]), b: nm(e[1]), w: nm(w), aw: !!w && w === e[0], bw: !!w && w === e[1],
+      waitA: m.from ? String(mm[m.from[0]] ? mm[m.from[0]].label : "") + " 승자" : "",
+      waitB: m.from ? String(mm[m.from[1]] ? mm[m.from[1]].label : "") + " 승자" : "",
+      done: !!w
+    };
+  });
+  var pending = list.filter(function (x) { return !x.done; });
+  var finished = list.filter(function (x) { return x.done; });
+  var semis = raw.filter(function (m) { return m.from && m.id !== "f"; });
+  var places = [];
+  var fw = winner("f"), fl = loser("f");
+  if (fw) {
+    places.push({ label: "우승", names: [nm(fw)] });
+    places.push({ label: "준우승", names: [nm(fl)] });
+    var th = semis.map(function (m) { return nm(loser(m.id)); }).filter(Boolean);
+    if (th.length) places.push({ label: "공동 3위", names: th });
+  }
+  return {
+    teams: order.map(function (id) { return teams[id]; }), count: order.length,
+    pending: pending, finished: finished, places: places,
+    done: !!fw, started: finished.length > 0,
+    drawn: order.some(function (id) { return teams[id].members.length > 0; })
+  };
+}
+if (typeof module !== "undefined") { module.exports = { compute: compute, jumboView: jumboView, personLabel: personLabel, pageCount: pageCount, PAGE_SIZE: PAGE_SIZE }; }
+</script>
+<script id="ui">
+(function () {
+  var STAGES = [["s333", "3-3-3"], ["s363", "3-6-3"], ["event", "이벤트 경기"], ["cycle", "사이클"], ["award", "시상"], ["photo", "포토타임"]];
+  var EVC = {
+    t333: ["var(--c333)", "var(--c333-ink)"],
+    t363: ["var(--c363)", "var(--c363-ink)"],
+    cycle: ["var(--ccyc)", "var(--ccyc-ink)"]
+  };
+  var LABEL = { t333: "3-3-3", t363: "3-6-3", cycle: "사이클" };
+  var PLACE = ["우승", "준우승", "3위", "4위"];
+  var TOP_N = 5;
+  var $ = function (id) { return document.getElementById(id); };
+    function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fmt(v) { return v.toFixed(3); }
+  function noHtml(p) {
+    var n = p.no;
+    if (typeof n === "number") n = (n < 10 ? "0" : "") + n;
+    return n ? '<span class="no">' + esc(n) + "</span>" : "";
+  }
+  function where(p) {
+    var sch = String(p.school || "").replace(/초등학교$/, "초");
+    return esc([sch, p.grade || ""].filter(Boolean).join(" "));
+  }
+
+  var CFG = window.STK || {}, lastKvWrite = 0, tabUser = null;
+  var players = [], meta = {}, lastSig = "", busy = false, page = 0, jview = 0, armed = false, paused = false, drawing = false, drawn = readDrawn(), luckyIds = readLucky(), orders = readOrders(), armedO = false, stageLocal = null, lastStage = null;
+
+  function readOrders() {
+    try { var r = localStorage.getItem("stk-order-v1"); return r ? JSON.parse(r) : {}; } catch (e) { return {}; }
+  }
+  function kvPush(key, val) {
+    lastKvWrite = Date.now();
+    if (!CFG.API) return;
+    try {
+      fetch(CFG.API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: CFG.KEY || "", action: "setKV", k: key, v: val }) }).catch(function () {});
+    } catch (e) {}
+  }
+  function writeOrders(o) {
+    orders = o; kvPush("orders", o);
+    try { localStorage.setItem("stk-order-v1", JSON.stringify(o)); } catch (e) {}
+  }
+  /* start order of an event: the stored random order, any student not in it follows by number */
+  function orderPlayers(key) {
+    var byId = {}, seen = {}, out = [];
+    players.forEach(function (p) { byId[p.id] = p; });
+    ((orders && orders[key]) || []).forEach(function (id) { if (byId[id] && !seen[id]) { seen[id] = true; out.push(byId[id]); } });
+    players.slice().sort(function (a, b) { return parseFloat(a.no) - parseFloat(b.no); }).forEach(function (p) { if (!seen[p.id]) out.push(p); });
+    return out;
+  }
+  /* start order of each event: 3-3-3 is the random one; 3-6-3 and 사이클 start from the slowest of the standing so far,
+     so the leader goes last. Known only once the previous event is fully recorded. */
+  function startOrder(key) {
+    var res = compute(players);
+    if (!players.length) return null;
+    function byNo(a, b) { return parseFloat(b.no) - parseFloat(a.no); }
+    if (key === "t333") return orders && orders.t333 ? orderPlayers("t333") : players.slice().sort(function (a, b) { return parseFloat(a.no) - parseFloat(b.no); });
+    if (key === "t363" && res.events[0].done) {
+      return players.slice().sort(function (a, b) { return b.t333 - a.t333 || byNo(a, b); });
+    }
+    if (key === "cycle" && res.events[1].done) {
+      return players.slice().sort(function (a, b) { return (b.t333 + b.t363) - (a.t333 + a.t363) || b.t363 - a.t363 || byNo(a, b); });
+    }
+    return null;
+  }
+  function shuffleOrder(key) {
+    var o = {};
+    Object.keys(orders || {}).forEach(function (k) { o[k] = orders[k]; });
+    o[key] = shuffle(players.map(function (p) { return p.id; }));
+    writeOrders(o);
+  }
+
+  var LUCKY_N = 3;
+  var LUCKY_SLOTS = ["강하초등학교", "수입초등학교", "옥천초등학교"];
+  var LUCKY_GRADE = { "강하초등학교": 3, "수입초등학교": 2 };
+  function shortSchool(s) { return String(s).replace("초등학교", "초"); }
+  function readLucky() {
+    try { var r = JSON.parse(localStorage.getItem("stk-lucky-v2") || "[]"); return Array.isArray(r) ? r : []; } catch (e) { return []; }
+  }
+  function writeLucky(ids) {
+    luckyIds = ids && ids.length ? ids.slice() : [];
+    kvPush("lucky", luckyIds);
+    try { if (luckyIds.length) localStorage.setItem("stk-lucky-v2", JSON.stringify(luckyIds)); else localStorage.removeItem("stk-lucky-v2"); } catch (e) {}
+  }
+
+  /* lucky prize: one student per designated school (강하, 수입, 옥천), only among students without a prize.
+     If 옥천 already has a prize winner, its slot goes to the school with the fewest prize winners. Lower grades first. */
+  function luckyTarget() {
+    var res = compute(players), prized = {};
+    res.overall.forEach(function (p) { prized[p.id] = true; });
+    res.events.forEach(function (ev) { if (ev.winner) prized[ev.winner.id] = true; });
+    var elig = players.filter(function (p) { return !prized[p.id] && luckyIds.indexOf(p.id) < 0; });
+    var cnt = {}, prizedCnt = {};
+    players.forEach(function (p) { cnt[p.school] = cnt[p.school] || 0; prizedCnt[p.school] = prizedCnt[p.school] || 0; });
+    players.forEach(function (p) {
+      if (prized[p.id]) { cnt[p.school]++; prizedCnt[p.school]++; }
+      else if (luckyIds.indexOf(p.id) >= 0) cnt[p.school]++;
+    });
+    function poolFor(s) {
+      var list = elig.filter(function (p) { return p.school === s; });
+      if (!list.length) return [];
+      var g = LUCKY_GRADE[s];
+      var exact = list.filter(function (p) { return p.grade === g; });
+      if (exact.length) return exact;
+      var low = Math.min.apply(null, list.map(function (p) { return p.grade; }));
+      return list.filter(function (p) { return p.grade === low; });
+    }
+    var k = luckyIds.length;
+    if (k >= LUCKY_N) return { school: null, pool: [], note: "" };
+    var school = LUCKY_SLOTS[k], note = "";
+    var orig = school;
+    if (!poolFor(school).length || (school === "옥천초등학교" && prizedCnt[school] > 0)) {
+      var cands = Object.keys(cnt).filter(function (s) { return s !== orig && poolFor(s).length; });
+      cands.sort(function (a, b) {
+        return cnt[a] - cnt[b] || Math.min.apply(null, poolFor(a).map(function (p) { return p.grade; })) - Math.min.apply(null, poolFor(b).map(function (p) { return p.grade; }));
+      });
+      if (cands.length) { school = cands[0]; note = shortSchool(orig) + "에 시상 학생이 있어 " + shortSchool(school) + "로 변경"; }
+    }
+    var pool = poolFor(school);
+    var gr = pool.length ? pool[0].grade : null;
+    return { school: school, pool: pool, grade: gr, note: note, label: shortSchool(school || "") + (gr ? " " + gr + "학년" : "") };
+  }
+  function luckyPool() { return luckyTarget().pool; }
+
+  function luckyReady() {
+    return players.length > 0 && compute(players).events.every(function (ev) { return ev.done; });
+  }
+
+  function openLucky() {
+    if (drawing || !luckyReady()) return;
+    drawing = true;
+    var el = $("draw");
+    var byId = {};
+    players.forEach(function (p) { byId[p.id] = p; });
+    writeLucky(luckyIds.filter(function (id) { return byId[id]; }));
+    function close() { el.hidden = true; el.innerHTML = ""; el.onclick = null; drawing = false; render(); }
+    function tapNext(fn) { el.onclick = function (e) { if (!e.target.closest("button")) fn(); }; }
+    function photoScreen() {
+      stageLocal = "photo";
+      shell('<div class="dstart"><div class="lbye"><span class="b0">단체 포토타임</span></div></div>', "포토타임");
+      tapNext(close);
+    }
+    function shell(inner, extra) {
+      el.onclick = null;
+      el.innerHTML = '<div class="dw"><div class="dh"><h2>행운상 추첨</h2><span class="dprog">' + (extra || "") +
+        '</span><button type="button" class="dbtn" id="lclose">닫기</button></div>' + inner + "</div>";
+      el.hidden = false;
+      $("lclose").onclick = close;
+    }
+    function endScreen() {
+      shell('<div class="dstart"><div class="lbye"><span class="b2">2026 2학기 양평스포츠클럽 스피드 스태킹 대회</span><span class="b4">뜻깊은 대회를 마련해 주신 다문초등학교 교장선생님,<br>인솔 선생님, 학부모님, 학생들, 심판위원님, 교육청 관계자 여러분!</span><span class="b1">정말 감사합니다!</span><span class="b5">모두 고생 많았습니다! <em>서로에게 힘찬 박수를!</em></span></div></div>', "마무리");
+      tapNext(photoScreen);
+    }
+    function addEnd() {
+      if ($("lend")) return;
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "dbtn"; b.id = "lend"; b.textContent = "마무리";
+      b.onclick = endScreen;
+      $("lclose").parentNode.insertBefore(b, $("lclose"));
+    }
+    function startScreen() {
+      var tg = luckyTarget(), pool = tg.pool, n = luckyIds.length + 1;
+      var info = "행운상 " + n + " / " + LUCKY_N;
+      if (!pool.length) { shell('<div class="dstart"><div class="lres"><span class="ln">대상이 없어요</span></div></div>', info); return; }
+      shell('<div class="dstart"><div class="lstart"><span class="lt">행운상 ' + n + '</span><button type="button" class="dgo" id="lgo">추첨 시작</button></div></div>', info);
+      $("lgo").onclick = spin;
+      $("lgo").focus();
+    }
+    function show(p, spinning) {
+      var box = $("lbox");
+      box.querySelector(".ln").textContent = (p.no ? p.no + " " : "") + p.name;
+      box.querySelector(".ls").textContent = where(p).replace(/&amp;/g, "&") + "학년";
+      box.className = "lres" + (spinning ? "" : " got");
+    }
+    /* after a draw or when reopened: what comes next on a tap */
+    function nextStep() {
+      if (luckyIds.length < LUCKY_N && luckyPool().length) startScreen(); else endScreen();
+    }
+    function spin() {
+      var tg = luckyTarget(), pool = tg.pool, n = luckyIds.length + 1;
+      shell('<div class="dstart"><div class="lres" id="lbox"><span class="ls"></span><span class="ln"></span></div></div>', "행운상 " + n + " / " + LUCKY_N);
+      var win = pool[Math.floor(Math.random() * pool.length)];
+      var t0 = Date.now(), total = 4200, delay = 60;
+      (function tick() {
+        var el2 = Date.now() - t0;
+        if (el2 >= total) {
+          writeLucky(luckyIds.concat([win.id]));
+          show(win, false);
+          $("lclose").textContent = "닫기";
+          if (luckyIds.length >= LUCKY_N) addEnd();
+          tapNext(nextStep);
+          render();
+          return;
+        }
+        show(players[Math.floor(Math.random() * players.length)], true);
+        delay = 60 + (el2 / total) * 340;
+        setTimeout(tick, delay);
+      })();
+    }
+    function winnersScreen() {
+      var boxes = luckyIds.map(function (id, i) {
+        var p = byId[id];
+        return '<div class="lres got"><span class="ls">행운상 ' + (i + 1) + " · " + esc(where(p).replace(/&amp;/g, "&")) + '학년</span><span class="ln">' + esc((p.no ? p.no + " " : "") + p.name) + "</span></div>";
+      }).join("");
+      var more = luckyIds.length < LUCKY_N && luckyPool().length;
+      shell('<div class="dstart"><div class="lwin">' + boxes + '</div></div><div class="lact">' +
+        (more ? '<button type="button" class="dbtn" id="lnext">' + (luckyIds.length + 1) + '번째 추첨</button>' : "") +
+        '<button type="button" class="dbtn" id="lagain">마지막 다시 뽑기</button><button type="button" class="dbtn" id="lreset">전체 리셋</button></div>', "행운상 " + luckyIds.length + " / " + LUCKY_N);
+      if (!more) addEnd();
+      tapNext(nextStep);
+      if (more) $("lnext").onclick = startScreen;
+      $("lagain").onclick = function () { writeLucky(luckyIds.slice(0, -1)); render(); startScreen(); };
+      $("lreset").onclick = function () { writeLucky([]); close(); };
+    }
+    if (luckyIds.length) winnersScreen(); else startScreen();
+  }
+
+
+  /* award ceremony: one award per screen, advanced with the next button (team event, event winners, overall 5th to 1st) */
+  function openAward() {
+    if (drawing || !luckyReady()) return;
+    drawing = true;
+    var el = $("draw");
+    var res = compute(players), v = jumboView(meta.jumbo, players, drawn), steps = [], at = 0;
+    if (v.done) {
+      steps.push({ intro: true, title: "이벤트 경기" });
+      v.places.slice().reverse().forEach(function (pl) {
+        var lines = pl.names.map(function (n) {
+          var t = v.teams.filter(function (x) { return x.name === n; })[0];
+          return t && t.members.length ? (pl.names.length > 1 ? esc(n) + " · " : "") + t.members.map(esc).join(", ") : "";
+        }).filter(Boolean);
+        steps.push({ tag: "이벤트 경기", title: pl.label, big: pl.names.join(" · "), lines: lines, rec: "" });
+      });
+    }
+    res.events.forEach(function (ev) {
+      var w = ev.winner;
+      if (!w) return;
+      steps.push({ intro: true, title: ev.label });
+      steps.push({ tag: ev.label + " 1위", title: "1위", big: (w.no ? w.no + " " : "") + w.name, lines: [where(w).replace(/&amp;/g, "&") + "학년"], rec: fmt(w.time) + "초" });
+    });
+    steps.push({ intro: true, title: "종합" });
+    res.overall.slice().reverse().forEach(function (p) {
+      var rank = p.rank || (res.overall.indexOf(p) + 1);
+      var bits = [];
+      if (typeof p.t333 === "number") bits.push("3-3-3 " + fmt(p.t333));
+      if (typeof p.t363 === "number") bits.push("3-6-3 " + fmt(p.t363));
+      if (typeof p.cycle === "number") bits.push("사이클 " + fmt(p.cycle));
+      steps.push({ tag: "종합", title: rank + "위", big: (p.no ? p.no + " " : "") + p.name, lines: [where(p).replace(/&amp;/g, "&") + "학년", bits.join(" · ")], rec: fmt(p.total) + "초", top: rank === 1 });
+    });
+    function close() { el.hidden = true; el.innerHTML = ""; el.onclick = null; document.removeEventListener("keydown", onKey); drawing = false; render(); }
+    function go(d) { var n = at + d; if (n >= 0 && n < steps.length) { at = n; draw(); } }
+    function onKey(e) {
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "Enter" || e.key === "PageDown") { e.preventDefault(); go(1); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(-1); }
+      else if (e.key === "Escape") close();
+    }
+    el.onclick = function (e) { if (!e.target.closest("button")) go(1); };
+    document.addEventListener("keydown", onKey);
+    function draw() {
+      var st = steps[at];
+      if (!st) { el.innerHTML = '<div class="dw"><div class="dh"><h2>시상</h2><span class="dprog"></span><button type="button" class="dbtn" id="aclose">닫기</button></div><div class="dstart"><div class="lres"><span class="ln">시상할 내용이 없어요</span></div></div></div>'; el.hidden = false; $("aclose").onclick = close; return; }
+      el.innerHTML = '<div class="dw"><div class="dh"><h2>시상</h2><span class="dprog">' + (at + 1) + " / " + steps.length + '</span>' +
+        '<button type="button" class="dbtn" id="aprev"' + (at === 0 ? " disabled" : "") + '>이전</button>' +
+        '<button type="button" class="dbtn" id="anext"' + (at === steps.length - 1 ? " disabled" : "") + '>다음</button>' +
+        '<button type="button" class="dbtn" id="aclose">닫기</button></div>' +
+        '<div class="dstart"><div class="awc' + (st.top ? " top" : "") + (st.intro ? " intro" : "") + '" key="' + at + '">' + (st.intro ? '<span class="an">' + esc(st.title) + "</span>" : '<span class="at">' + esc(st.title) + '</span><span class="an">' + esc(st.big) + '</span>') +
+        (st.lines || []).map(function (l) { return '<span class="al">' + (st.tag === "이벤트 경기" ? l : esc(l)) + "</span>"; }).join("") +
+        (st.rec ? '<span class="ar">' + esc(st.rec) + "</span>" : "") + "</div></div></div>";
+      el.hidden = false;
+      $("aclose").onclick = close;
+      $("aprev").onclick = function () { if (at > 0) { at--; draw(); } };
+      $("anext").onclick = function () { if (at < steps.length - 1) { at++; draw(); } };
+    }
+    draw();
+  }
+
+  function readDrawn() {
+    try { var r = localStorage.getItem("stk-draw-v1"); return r ? JSON.parse(r) : null; } catch (e) { return null; }
+  }
+  function writeDrawn(v) {
+    drawn = v; kvPush("drawn", v);
+    try { localStorage.setItem("stk-draw-v1", JSON.stringify(v)); } catch (e) {}
+  }
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var k = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[k]; a[k] = t;
+    }
+    return a;
+  }
+
+  /* team draw: students come up in number order and each one's team is drawn by a spinning team slot */
+  function startDraw() {
+    var ts = (meta.jumbo && meta.jumbo.teams) || [];
+    if (drawing || !ts.length || players.length < ts.length) return;
+    drawing = true;
+    var el = $("draw");
+    el.innerHTML = '<div class="dw"><div class="dh"><h2>이벤트 경기 팀 추첨</h2>' +
+      '<button type="button" class="dbtn" id="dcancel">취소</button></div>' +
+      '<div class="dstart"><button type="button" class="dgo" id="dgo">추첨 시작</button></div></div>';
+    el.hidden = false;
+    $("dcancel").onclick = function () { el.hidden = true; el.innerHTML = ""; drawing = false; };
+    $("dgo").onclick = function () { runDraw("random"); };
+    $("dgo").focus();
+  }
+
+  function runDraw(mode) {
+    var ts = (meta.jumbo && meta.jumbo.teams) || [];
+    var skip = false, done = false;
+    var order = players.slice();
+    if (mode === "random") shuffle(order);
+    else order.sort(function (p, q) {
+      var x = parseFloat(p.no), y = parseFloat(q.no);
+      if (isNaN(x) || isNaN(y)) return collate(personLabel(p), personLabel(q));
+      return x - y;
+    });
+    var byId = {};
+    players.forEach(function (p) { byId[p.id] = p; });
+    var K = ts.length, n = order.length, base = Math.floor(n / K), extra = n % K;
+    var bonus = shuffle(ts.map(function (t, i) { return i; })).slice(0, extra);
+    /* balanced rounds: every team gets one student per round (random team order), so teams fill up evenly */
+    var seq = [];
+    for (var rd = 0; rd < base + 1; rd++) {
+      shuffle(ts.map(function (t, i) { return i; })).forEach(function (i) {
+        if (base + (bonus.indexOf(i) >= 0 ? 1 : 0) > rd) seq.push(i);
+      });
+    }
+    var picks = order.map(function (p, i) { return { id: p.id, team: seq[i] }; });
+
+    var el = $("draw");
+    el.innerHTML = '<div class="dw"><div class="dh"><h2>이벤트 경기 팀 추첨</h2><span class="dprog" id="dprog"></span>' +
+      '<button type="button" class="dbtn" id="dskip">건너뛰기</button></div>' +
+      '<div class="dslot"><span class="dname" id="dname">준비</span><span class="darrow">→</span><span class="dteam" id="dteam">?</span></div>' +
+      '<div class="dteams">' + ts.map(function (t) {
+        return '<div class="dt" id="dt-' + esc(t.id) + '"><h4>' + esc(t.name || t.id) + '</h4><ul></ul></div>';
+      }).join("") + '</div><div class="dpool" id="dpool">' + order.map(function (p) {
+        return '<i data-id="' + esc(p.id) + '">' + esc(personLabel(p)) + "</i>";
+      }).join("") + "</div></div>";
+    el.hidden = false;
+
+    var idx = 0;
+    function chip(id) { return el.querySelector('#dpool i[data-id="' + id + '"]'); }
+    function prog() { $("dprog").textContent = idx + " / " + picks.length; }
+    function mark(team) {
+      Array.prototype.forEach.call(el.querySelectorAll(".dt.pick"), function (x) { x.classList.remove("pick"); });
+      if (team !== null) $("dt-" + ts[team].id).classList.add("pick");
+    }
+    function reveal(pk) {
+      var p = byId[pk.id];
+      $("dname").textContent = personLabel(p);
+      $("dteam").textContent = ts[pk.team].name || ts[pk.team].id;
+      $("dteam").className = "dteam got";
+      mark(pk.team);
+      var c2 = chip(pk.id); if (c2) c2.remove();
+      var li = document.createElement("li");
+      li.textContent = personLabel(p);
+      $("dt-" + ts[pk.team].id).querySelector("ul").appendChild(li);
+      idx++; prog();
+    }
+    function finish() {
+      if (done) return;
+      done = true; mark(null);
+      var res = {};
+      ts.forEach(function (t) { res[t.id] = []; });
+      picks.forEach(function (pk) { res[ts[pk.team].id].push(pk.id); });
+      writeDrawn(res);
+      $("dname").textContent = "추첨 완료";
+      $("dteam").textContent = "";
+      $("dteam").className = "dteam";
+      el.querySelector(".dslot").classList.add("fin");
+      $("dskip").textContent = "닫기";
+      render();
+    }
+    function step() {
+      if (idx >= picks.length) { finish(); return; }
+      if (skip) { while (idx < picks.length) reveal(picks[idx]); finish(); return; }
+      var pk = picks[idx], p = byId[pk.id];
+      $("dname").textContent = personLabel(p);
+      $("dteam").className = "dteam";
+      var rnd = mode === "random";
+      var cc = chip(pk.id); if (cc && !rnd) cc.classList.add("hot");
+      var end = Date.now() + (rnd ? 1000 : 750);
+      (function tick() {
+        if (skip) { step(); return; }
+        if (Date.now() < end) {
+          if (rnd) {
+            var q = picks[idx + Math.floor(Math.random() * (picks.length - idx))];
+            $("dname").textContent = personLabel(byId[q.id]);
+            Array.prototype.forEach.call(el.querySelectorAll("#dpool i.hot"), function (x) { x.classList.remove("hot"); });
+            var hc = chip(q.id); if (hc) hc.classList.add("hot");
+          }
+          var t = Math.floor(Math.random() * K);
+          $("dteam").textContent = ts[t].name || ts[t].id;
+          mark(t);
+          setTimeout(tick, 70);
+        } else { reveal(pk); setTimeout(step, 450); }
+      })();
+    }
+    prog();
+    $("dskip").onclick = function () {
+      if (done) { el.hidden = true; el.innerHTML = ""; drawing = false; render(); } else skip = true;
+    };
+    setTimeout(step, 600);
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("[data-act]") : null;
+    if (!b || drawing || b.disabled) return;
+    var act = b.getAttribute("data-act");
+    if (act === "draw") { armed = false; startDraw(); return; }
+    if (act === "pdf") { doPrint(); return; }
+    if (act === "lucky") { openLucky(); return; }
+    if (act === "award") { openAward(); return; }
+    if (act === "order") {
+      if (orders && orders.t333 && !armedO) {
+        armedO = true; render();
+        setTimeout(function () { armedO = false; render(); }, 3000);
+        return;
+      }
+      armedO = false;
+      shuffleOrder("t333");
+      render();
+      return;
+    }
+    if (act === "reset") {
+      if (!armed) {
+        armed = true; render();
+        setTimeout(function () { armed = false; render(); }, 3000);
+        return;
+      }
+      armed = false;
+      drawn = null; kvPush("drawn", null);
+      try { localStorage.removeItem("stk-draw-v1"); } catch (err) {}
+      render();
+    }
+  });
+
+  function clock() {
+    var d = new Date();
+    return [d.getHours(), d.getMinutes(), d.getSeconds()].map(function (n) { return (n < 10 ? "0" : "") + n; }).join(":");
+  }
+
+  function setLive(state, text) {
+    $("live").setAttribute("data-s", state);
+    $("liveText").textContent = text;
+    $("liveTime").textContent = state === "ok" ? clock() : "";
+  }
+
+  function renderStages() {
+    var cur = stageLocal || meta.stage || "ready";
+    var idx = STAGES.map(function (s) { return s[0]; }).indexOf(cur);
+    $("stages").innerHTML = STAGES.map(function (s, i) {
+      var st = idx < 0 ? "next" : i < idx ? "done" : i === idx ? "now" : "next";
+      return '<li data-s="' + st + '">' + s[1] + "</li>";
+    }).join("");
+  }
+
+  function headHtml(title, ec, ink, sub, status, final, count) {
+    return '<header class="col-head" style="--ec:' + ec + ";--ec-ink:" + ink + '"><h3>' + title + "</h3>" +
+      (sub ? '<span class="sub">' + sub + "</span>" : "") +
+      '<span class="tag' + (final ? " final" : "") + '">' + status + '</span><span class="cnt">' + count + "</span></header>";
+  }
+
+  function slots(page, rows, build) {
+    var html = "";
+    for (var k = 0; k < PAGE_SIZE; k++) {
+      var i = page * PAGE_SIZE + k;
+      html += rows[i] ? build(rows[i]) :
+        '<li class="empty"><span class="rn">' + (i + 1) + '</span><span class="cell"></span><span class="rt"></span></li>';
+    }
+    return html;
+  }
+
+  function eventCol(ev, page) {
+    var c = EVC[ev.key];
+    var startList = startOrder(ev.key);
+    if (startList && !ev.done) {
+      /* until everyone has a record the column keeps the start order; times fill in as they arrive */
+      var rec = {};
+      ev.rows.forEach(function (r) { rec[r.id] = r; });
+      var firstWait = -1;
+      startList.forEach(function (p, i) { if (firstWait < 0 && !rec[p.id]) firstWait = i; });
+      var orows = slots(page, startList, function (p) {
+        var r = rec[p.id], i = startList.indexOf(p);
+        var nx = i === firstWait && ev.rows.length > 0;
+        return '<li class="' + (r ? "" : "queue") + (nx ? " nextup" : "") + '"><span class="rn">' + (i + 1) + '</span><span class="cell">' + noHtml(p) +
+          '<span class="nm">' + esc(p.name) + "</span>" + (nx ? '<em class="mk">다음</em>' : "") + '</span><span class="rt">' + (r ? fmt(r.time) : "") + "</span></li>";
+      });
+      return '<section class="col">' + headHtml(ev.label, c[0], c[1], ev.key === "t333" ? "" : "순위 역순", ev.rows.length ? "입력 중" : "시작 순서", false, ev.rows.length + "/" + players.length + "명") + '<ol class="list">' + orows + "</ol></section>";
+    }
+    var status = ev.count === 0 ? "기록 대기" : ev.done ? "확정" : "집계 중";
+    var rows = slots(page, ev.rows, function (r) {
+      /* prize / 1st-place markers only once every player has a record in this event */
+      var taken = ev.done && !r.excluded && r.takenBy;
+      var cls = !ev.done ? "" : (r.excluded || taken) ? "ex" : (ev.winner && r.id === ev.winner.id ? "win" : "");
+      var mk = !ev.done ? "" : r.excluded ? '<em class="mk">종합</em>' :
+        taken ? '<em class="mk">' + LABEL[r.takenBy] + " 시상</em>" :
+        (cls === "win" ? '<em class="mk">1위 시상</em>' : "");
+      return '<li class="' + cls + '"><span class="rn">' + r.rank + '</span><span class="cell">' + noHtml(r) + '<span class="nm">' + esc(r.name) + "</span>" + mk + '</span><span class="rt">' + fmt(r.time) + "</span></li>";
+    });
+    return '<section class="col">' + headHtml(ev.label, c[0], c[1], "", status, ev.done, ev.count + "명") +
+      '<ol class="list">' + rows + "</ol></section>";
+  }
+
+  function matchHtml(m, next, mem) {
+    var ac = m.aw ? " w" : m.w ? " l" : "", bc = m.bw ? " w" : m.w ? " l" : "";
+    function cell(name, wait) {
+      if (!name) return '<i class="wt">' + esc(wait) + "</i>";
+      var ms = mem ? mem(name) : [];
+      return '<b class="tn">' + esc(name) + "</b>" + (ms.length ? '<span class="tmb">' + ms.map(function (x) { return "<i>" + esc(x) + "</i>"; }).join("") + "</span>" : "");
+    }
+    return '<div class="mc' + (m.id === "f" ? " fn" : m.id === "s1" || m.id === "s2" ? " sf" : "") + (next ? " next" : "") + (m.done ? " fin" : "") + '"><div class="ml">' + esc(m.label) +
+      (next ? '<em class="nx">다음 경기</em>' : m.done ? '<em class="nx dn">종료</em>' : "") + "</div>" +
+      '<div class="mt"><span class="jt' + ac + '">' + cell(m.a, m.waitA) + '</span><span class="vs">vs</span><span class="jt' + bc + '">' + cell(m.b, m.waitB) + "</span></div></div>";
+  }
+
+  function bracketHtml(v) {
+    if (v.done) {
+      return '<div class="jbody"><ol class="rank">' + v.places.map(function (p, i) {
+        var blocks = p.names.map(function (n) {
+          var t = v.teams.filter(function (x) { return x.name === n; })[0];
+          return '<div class="tb"><strong>' + esc(n) + "</strong>" + (t && t.members.length ? '<div class="tm">' + t.members.map(function (m) { return '<i class="mb">' + esc(m) + "</i>"; }).join("") + "</div>" : "") + "</div>";
+        }).join("");
+        return '<li class="' + (i === 0 ? "r1" : "") + '"><b>' + esc(p.label) + "</b>" + blocks + "</li>";
+      }).join("") + "</ol></div>";
+    }
+    var byName = {};
+    v.teams.forEach(function (t) { byName[t.name] = t.members; });
+    function mem(n) { return byName[n] || []; }
+    /* only three matches at a time: upcoming ones first, finished ones follow and drop out of view */
+    /* once all quarter-finals are over the semi-final teams are known, so the quarter-final cards go away */
+    var quarters = v.pending.concat(v.finished).filter(function (m) { return /^q/.test(m.id); });
+    var quartersOver = quarters.length > 0 && quarters.every(function (m) { return m.done; });
+    var shownFinished = quartersOver ? v.finished.filter(function (m) { return !/^q/.test(m.id); }) : v.finished;
+    var cards = v.pending.map(function (m, i) { return matchHtml(m, i === 0, mem); })
+      .concat(shownFinished.map(function (m) { return matchHtml(m, false, mem); })).slice(0, 3);
+    var html = cards.join("");
+    return '<div class="jbody">' + html + "</div>";
+  }
+
+  function rosterHtml(v) {
+    return '<ol class="rost">' + v.teams.map(function (t) {
+      return "<li><b>" + esc(t.name) + (t.members.length ? "<em>" + t.members.length + "명</em>" : "") + "</b><span>" +
+        t.members.map(function (m) { return '<i class="mb">' + esc(m) + "</i>"; }).join("") + "</span></li>";
+    }).join("") + "</ol>";
+  }
+
+  function teamCol() {
+    var v = jumboView(meta.jumbo, players, drawn);
+    var status = !v.count ? "기록 대기" : !v.drawn ? "" : v.done ? "최종 순위" : v.started ? "진행 중" : "대진 확정";
+    var body = !v.count ? '<div class="jbody"><p class="wait" style="color:var(--muted)">팀을 정하면 표시돼요</p></div>' : bracketHtml(v);
+    var head = '<header class="col-head" style="--ec:var(--cevt);--ec-ink:var(--cevt-ink)"><h3>이벤트 경기</h3></header>';
+    var ready = players.length >= v.count;
+    var rowTeams = v.count && !v.started ? '<div class="jrow"><button type="button" class="drawbtn" data-act="draw"' + (ready ? "" : " disabled") + ">" + (ready ? "랜덤 뽑기" : "명단을 먼저 넣어주세요") + "</button>" +
+      '<button type="button" class="drawbtn rst' + (armed ? " armed" : "") + '" data-act="reset"' + (v.drawn ? "" : " disabled") + ">" +
+      (armed ? "정말 리셋?" : "리셋") + "</button></div>" : "";
+    var canOrder = players.length > 0 && compute(players).events[0].count === 0;
+    var rowOrder = canOrder ? '<div class="jrow"><button type="button" class="drawbtn ordbtn' + (armedO ? " armed" : "") + '" data-act="order">' +
+      (armedO ? "정말 배치?" : "3-3-3 순서 배치") + "</button></div>" : "";
+    var lk = luckyReady();
+    var foot = '<div class="jfoot">' + rowTeams + '<div class="jrow"><button type="button" class="drawbtn awbtn" data-act="award"' + (lk ? "" : " disabled") + '>시상 화면</button><button type="button" class="drawbtn lkbtn" data-act="lucky"' + (lk ? "" : " disabled") + ' title="' + (lk ? "" : "3종목 기록이 모두 끝나면 눌러져요") + '">행운상 추첨</button></div>' + rowOrder + '</div>';
+    return '<section class="col">' + head + body + foot + "</section>";
+  }
+
+  function overallCol(res, page) {
+    var status = res.total === 0 ? "기록 대기" : res.overallDone ? (res.overallTie ? "5위 동점" : "확정") : "집계 중";
+    var rows = slots(page, res.overallRows, function (p) {
+      var win = res.overallDone && p.rank && p.rank <= TOP_N ? "win" : "";
+      return '<li class="' + win + '"><span class="rn">' + (p.rank || "") + '</span><span class="cell"><span class="sc">' + where(p) +
+        '</span>' + noHtml(p) + '<span class="nm">' + esc(p.name) + '</span>' + (luckyIds.indexOf(p.id) >= 0 ? '<em class="mk lk">행운상</em>' : "") + '</span><span class="rt">' + (p.total === null ? "" : fmt(p.total)) + "</span></li>";
+    });
+    return '<section class="col">' + headHtml("종합", "var(--gold)", "var(--ink)", (res.overallLabels.length > 1 ? res.overallLabels.length + "종목 누적 합산" : res.overallLabels.length === 1 ? res.overallLabels[0] + " 기준" : "누적 합산"), status, res.overallDone && !res.overallTie, res.overallCount + "명") +
+      '<ol class="list">' + rows + "</ol></section>";
+  }
+
+
+  var TABS = [["t333", "3-3-3"], ["t363", "3-6-3"], ["jumbo", "이벤트 경기"], ["cycle", "사이클"], ["overall", "종합"]];
+  var STAGE_TAB = { s333: "t333", s363: "t363", event: "jumbo", cycle: "cycle", award: "overall", photo: "overall", ready: "t333" };
+  function curTab() { return tabUser || STAGE_TAB[meta.stage || "ready"] || "t333"; }
+
+  function twoCols(n) { return Math.max(1, Math.ceil(n / 2)); }
+  function listHtml(rowsHtml, n) {
+    return '<ol class="list two" style="grid-template-rows:repeat(' + twoCols(n) + ',minmax(0,1fr))">' + rowsHtml + "</ol>";
+  }
+  function sec(head, body, cls) { return '<section class="col ' + (cls || "") + '">' + head + body + "</section>"; }
+
+  /* the calling order: always the whole class, so the next students can be called without the screen moving */
+  function orderPane(ev) {
+    var c = EVC[ev.key];
+    var list = startOrder(ev.key), known = !!list;
+    if (!list) list = players.slice().sort(function (a, b) { return parseFloat(a.no) - parseFloat(b.no); });
+    var rec = {};
+    ev.rows.forEach(function (r) { rec[r.id] = r; });
+    var first = -1;
+    list.forEach(function (p, i) { if (first < 0 && !rec[p.id]) first = i; });
+    var html = list.map(function (p, i) {
+      var r = rec[p.id];
+      var cls = r ? "done" : i === first ? "nextup" : (first >= 0 && i <= first + 2 ? "soon" : "");
+      var mk = r ? "" : i === first ? '<em class="mk">다음</em>' : (cls === "soon" ? '<em class="mk soonmk">대기</em>' : "");
+      return '<li class="' + cls + '"><span class="rn">' + (i + 1) + '</span><span class="cell">' + noHtml(p) + '<span class="nm">' + esc(p.name) + '</span><span class="sc">' + where(p) + "</span>" + mk + '</span><span class="rt">' + (r ? fmt(r.time) : "") + "</span></li>";
+    }).join("");
+    var sub = ev.key === "t333" ? (orders && orders.t333 ? "배치된 순서" : "번호순") : (known ? "순위 역순" : "앞 종목 종료 후 확정");
+    return sec(headHtml("호명 순서", c[0], c[1], sub, "", false, ev.rows.length + "/" + players.length + "명") , listHtml(html, list.length));
+  }
+  function rankPane(ev) {
+    var c = EVC[ev.key];
+    var status = ev.count === 0 ? "기록 대기" : ev.done ? "확정" : "집계 중";
+    var html = ev.rows.map(function (r) {
+      var taken = ev.done && !r.excluded && r.takenBy;
+      var cls = !ev.done ? "" : (r.excluded || taken) ? "ex" : (ev.winner && r.id === ev.winner.id ? "win" : "");
+      var mk = !ev.done ? "" : r.excluded ? '<em class="mk">종합</em>' : taken ? '<em class="mk">' + LABEL[r.takenBy] + " 시상</em>" : (cls === "win" ? '<em class="mk">1위 시상</em>' : "");
+      return '<li class="' + cls + '"><span class="rn">' + r.rank + '</span><span class="cell">' + noHtml(r) + '<span class="nm">' + esc(r.name) + "</span>" + mk + '</span><span class="rt">' + fmt(r.time) + "</span></li>";
+    }).join("");
+    if (!html) html = '<li class="empty"><span class="rn"></span><span class="cell wait">기록이 들어오면 순위가 표시돼요</span><span class="rt"></span></li>';
+    return sec(headHtml(ev.label + " 순위", c[0], c[1], "", status, ev.done, ev.count + "명"), listHtml(html, Math.max(ev.rows.length, 2)));
+  }
+  function overallPane(res) {
+    var status = res.total === 0 ? "기록 대기" : res.overallDone ? (res.overallTie ? "5위 동점" : "확정") : "집계 중";
+    var html = res.overallRows.map(function (p) {
+      var win = res.overallDone && p.rank && p.rank <= TOP_N ? "win" : "";
+      return '<li class="' + win + '"><span class="rn">' + (p.rank || "") + '</span><span class="cell"><span class="sc">' + where(p) + "</span>" + noHtml(p) + '<span class="nm">' + esc(p.name) + "</span>" + (luckyIds.indexOf(p.id) >= 0 ? '<em class="mk lk">행운상</em>' : "") + '</span><span class="rt">' + (p.total === null ? "" : fmt(p.total)) + "</span></li>";
+    }).join("");
+    var sub = res.overallLabels.length > 1 ? res.overallLabels.length + "종목 누적 합산" : res.overallLabels.length === 1 ? res.overallLabels[0] + " 기준" : "누적 합산";
+    return sec(headHtml("종합 순위", "var(--gold)", "var(--ink)", sub, status, res.overallDone && !res.overallTie, res.overallCount + "명"), listHtml(html, Math.max(res.overallRows.length, 2)), "wide");
+  }
+  function jumboPane() {
+    var v = jumboView(meta.jumbo, players, drawn);
+    var head = '<header class="col-head" style="--ec:var(--cevt);--ec-ink:var(--cevt-ink)"><h3>이벤트 경기</h3><span class="tag' + (v.done ? " final" : "") + '">' + (!v.count ? "대기" : !v.drawn ? "팀 뽑기 전" : v.done ? "최종 순위" : v.started ? "진행 중" : "대진 확정") + "</span></header>";
+    var byName = {};
+    v.teams.forEach(function (t) { byName[t.name] = t.members; });
+    function mem(n) { return byName[n] || []; }
+    var left;
+    if (!v.count) left = '<div class="jbody"><p class="wait">대진표가 아직 없어요</p></div>';
+    else if (v.done) left = bracketHtml(v);
+    else {
+      var all = v.pending.concat(v.finished).sort(function (a, b) { return a.order - b.order; });
+      var nextId = v.pending.length ? v.pending[0].id : null;
+      left = '<div class="jbody">' + all.map(function (m) { return matchHtml(m, m.id === nextId, mem); }).join("") + "</div>";
+    }
+    var right = sec('<header class="col-head" style="--ec:var(--cevt);--ec-ink:var(--cevt-ink)"><h3>팀 구성</h3></header>', v.count ? rosterHtml(v) : "", "");
+    return '<section class="col jp">' + head + left + "</section>" + right;
+  }
+
+  function opsHtml() {
+    var v = jumboView(meta.jumbo, players, drawn), res = compute(players), lk = luckyReady();
+    var ready = players.length >= v.count;
+    var b = "";
+    if (v.count && !v.started) {
+      b += '<button type="button" class="drawbtn" data-act="draw"' + (ready ? "" : " disabled") + ">팀 랜덤 뽑기</button>";
+      b += '<button type="button" class="drawbtn rst' + (armed ? " armed" : "") + '" data-act="reset"' + (v.drawn ? "" : " disabled") + ">" + (armed ? "정말 리셋?" : "팀 리셋") + "</button>";
+    }
+    if (players.length > 0 && res.events[0].count === 0) b += '<button type="button" class="drawbtn ordbtn' + (armedO ? " armed" : "") + '" data-act="order">' + (armedO ? "정말 배치?" : "3-3-3 순서 배치") + "</button>";
+    b += '<button type="button" class="drawbtn awbtn" data-act="award"' + (lk ? "" : " disabled") + ">시상 화면</button>";
+    b += '<button type="button" class="drawbtn lkbtn" data-act="lucky"' + (lk ? "" : " disabled") + ">행운상 추첨</button>";
+    b += '<button type="button" class="drawbtn pdfbtn" data-act="pdf"' + (players.length ? "" : " disabled") + ">결과 PDF</button>";
+    return b;
+  }
+
+  function render() {
+    var res = compute(players), t = curTab();
+    renderStages();
+    var done = { t333: res.events[0], t363: res.events[1], cycle: res.events[2] };
+    $("tabs").innerHTML = TABS.map(function (x) {
+      var ev = done[x[0]], badge = "";
+      if (ev) badge = '<em>' + ev.count + "/" + players.length + "</em>";
+      else if (x[0] === "overall") badge = "<em>" + res.overallCount + "</em>";
+      else { var v = jumboView(meta.jumbo, players, drawn); badge = "<em>" + (v.done ? "끝" : v.started ? "진행" : "") + "</em>"; }
+      return '<button type="button" class="tab' + (x[0] === t ? " on" : "") + '" data-tab="' + x[0] + '">' + x[1] + badge + "</button>";
+    }).join("");
+    var body;
+    if (t === "jumbo") body = jumboPane();
+    else if (t === "overall") body = overallPane(res);
+    else { var ev = done[t]; body = orderPane(ev) + rankPane(ev); }
+    $("cols").className = "cols pane-" + (t === "overall" ? "one" : "two");
+    $("cols").innerHTML = body;
+    $("ops").innerHTML = opsHtml();
+    $("kick").textContent = meta.subtitle || "";
+    $("ttl").textContent = meta.title || "스피드 스태킹 대회 현황판";
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("[data-tab]") : null;
+    if (!b) return;
+    tabUser = b.getAttribute("data-tab");
+    render();
+  });
+
+  /* ---------- final results as a printable sheet (browser "save as PDF") ---------- */
+  function printHtml() {
+    var res = compute(players), v = jumboView(meta.jumbo, players, drawn);
+    function th(a) { return "<th>" + a.join("</th><th>") + "</th>"; }
+    function sch(p) { return esc(String(p.school || "").replace(/초등학교$/, "초") + (p.grade ? " " + p.grade + "학년" : "")); }
+    var allDone = res.overallDone;
+    var h = '<section class="pg"><h1>' + esc(meta.title || "스피드 스태킹 대회") + " 최종 결과</h1><p class='pk'>" + esc(meta.subtitle || "") + (allDone ? "" : " · ※ 집계 중인 결과입니다") + "</p>";
+    /* awards summary */
+    var aw = [];
+    res.overall.forEach(function (p) { aw.push(["종합 " + p.rank + "위", personLabel(p), sch(p), fmt(p.total) + "초"]); });
+    res.events.forEach(function (ev) { if (ev.winner) aw.push([ev.label + " 1위", personLabel(ev.winner), sch(ev.winner), fmt(ev.winner.time) + "초"]); });
+    if (v.done) v.places.forEach(function (pl) { aw.push(["이벤트 경기 " + pl.label, pl.names.join(", "), "", ""]); });
+    luckyIds.forEach(function (id, i) { var p = players.filter(function (x) { return x.id === id; })[0]; if (p) aw.push(["행운상 " + (i + 1), personLabel(p), sch(p), ""]); });
+    h += "<h2>시상 결과</h2><table class='t aw'><thead><tr>" + th(["구분", "선수", "학교·학년", "기록"]) + "</tr></thead><tbody>" +
+      aw.map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td><b>" + esc(r[1]) + "</b></td><td>" + r[2] + "</td><td class='n'>" + esc(r[3]) + "</td></tr>"; }).join("") + "</tbody></table>";
+    if (v.count) {
+      h += "<h2>이벤트 경기 (팀전)</h2><table class='t'><thead><tr>" + th(["경기", "A팀", "B팀", "승리"]) + "</tr></thead><tbody>" +
+        v.pending.concat(v.finished).sort(function (a, b) { return a.order - b.order; }).map(function (m) { return "<tr><td>" + esc(m.label) + "</td><td>" + esc(m.a || m.waitA) + "</td><td>" + esc(m.b || m.waitB) + "</td><td><b>" + esc(m.w || "") + "</b></td></tr>"; }).join("") + "</tbody></table>";
+      if (v.drawn) h += "<p class='tm'>" + v.teams.map(function (t) { return "<b>" + esc(t.name) + "</b> " + esc(t.members.join(", ")); }).join(" &nbsp;|&nbsp; ") + "</p>";
+    }
+    h += "</section>";
+    /* overall */
+    h += '<section class="pg"><h2>종합 순위 <small>3-3-3 + 3-6-3 + 사이클 합계 (동점 시 사이클 → 3-6-3 → 3-3-3)</small></h2><table class="t"><thead><tr>' + th(["순위", "번호", "이름", "학교·학년", "3-3-3", "3-6-3", "사이클", "합계"]) + "</tr></thead><tbody>" +
+      res.overallRows.map(function (p) {
+        return "<tr" + (p.rank && p.rank <= TOP_N ? ' class="hl"' : "") + "><td class='n'>" + (p.rank || "-") + "</td><td class='n'>" + esc(pad2(p.no)) + "</td><td>" + esc(p.name) + "</td><td>" + sch(p) + "</td><td class='n'>" + (typeof p.t333 === "number" ? fmt(p.t333) : "") + "</td><td class='n'>" + (typeof p.t363 === "number" ? fmt(p.t363) : "") + "</td><td class='n'>" + (typeof p.cycle === "number" ? fmt(p.cycle) : "") + "</td><td class='n'><b>" + (p.total === null ? "" : fmt(p.total)) + "</b></td></tr>";
+      }).join("") + "</tbody></table></section>";
+    /* per event */
+    h += '<section class="pg"><h2>종목별 순위</h2><div class="three">' + res.events.map(function (ev) {
+      return "<div><h3>" + ev.label + "</h3><table class='t s'><thead><tr>" + th(["순위", "번호", "이름", "기록"]) + "</tr></thead><tbody>" +
+        ev.rows.map(function (r) { return "<tr" + (ev.winner && r.id === ev.winner.id ? ' class="hl"' : "") + "><td class='n'>" + r.rank + "</td><td class='n'>" + esc(pad2(r.no)) + "</td><td>" + esc(r.name) + "</td><td class='n'>" + fmt(r.time) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+    }).join("") + "</div>";
+    return h + "</section>";
+  }
+  function doPrint() {
+    $("print").innerHTML = printHtml();
+    document.title = (meta.title || "스피드 스태킹 대회") + " 최종 결과";
+    setTimeout(function () { window.print(); }, 50);
+  }
+
+  function apply() {
+    var sig = JSON.stringify([players, meta]);
+    if (sig === lastSig) return;
+    lastSig = sig;
+    render();
+  }
+
+  function toPlayers(snap) {
+    return snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+  }
+
+  var dbLive = false;
+  function ingest(d) {
+    players = Array.isArray(d.players) ? d.players.filter(function (p) { return !p.absent; }) : [];
+    meta = { stage: d.stage, jumbo: d.jumbo, title: d.title, subtitle: d.subtitle };
+    if (d.stage !== lastStage) { lastStage = d.stage; stageLocal = null; tabUser = null; }
+    if (d.kv && Date.now() - lastKvWrite > 12000) {
+      drawn = d.kv.drawn || null;
+      orders = d.kv.orders || {};
+      luckyIds = Array.isArray(d.kv.lucky) ? d.kv.lucky : [];
+    }
+    /* a lucky winner only makes sense once every event is finished; drop a leftover one (e.g. from practice) */
+    if (luckyIds.length && !luckyReady()) { luckyIds = []; }
+    try { localStorage.setItem("stk-cache-v1", JSON.stringify({ players: players, meta: meta })); } catch (e) {}
+    apply();
+  }
+
+
+  function load() {
+    if (busy) return;
+    busy = true;
+    var url = CFG.API ? CFG.API + (CFG.API.indexOf("?") < 0 ? "?" : "&") + "action=state&t=" + Date.now() : "data.json?t=" + Date.now();
+    var ac = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = ac ? setTimeout(function () { ac.abort(); }, 15000) : 0;
+    fetch(url, { cache: "no-store", signal: ac ? ac.signal : undefined }).then(function (r) {
+      clearTimeout(timer);
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function (d) {
+      if (d && d.error) throw new Error(d.error);
+      ingest(d);
+      setLive("ok", CFG.API ? "" : "미리보기");
+    }).catch(function () {
+      setLive("bad", "연결이 끊겼어요. 다시 시도 중");
+    }).then(function () { busy = false; });
+  }
+
+  try {
+    var cached = JSON.parse(localStorage.getItem("stk-cache-v1") || "null");
+    if (cached && Array.isArray(cached.players)) { players = cached.players; meta = cached.meta || {}; }
+  } catch (e) {}
+  /* reload the outer viewer page when allowed (that one picks up the newest published version); returns false when blocked */
+  function reloadOuter() { return false; }
+  $("reload").addEventListener("click", function () { load(); });
+  render();
+  load();
+  setInterval(load, (CFG.POLL || 5) * 1000);
+})();
+</script>
+</body></html>
