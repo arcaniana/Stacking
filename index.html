@@ -406,7 +406,7 @@ h1, .col-head h3, .dh h2, .dteam, .dt h4, .darrow, .dm b, .dslot .dname { font-w
 .mp { text-align: center; }
 .mp h2 { font: 900 2.4rem var(--font-display); margin: 0 0 1.6rem; }
 .mpb { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
-.mpb button { width: 17rem; min-height: 9rem; border-radius: 16px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: 900 1.5rem var(--font-display); cursor: pointer; padding: 1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; }
+.mpb button { width: 20rem; min-height: 9rem; border-radius: 16px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: 900 1.5rem var(--font-display); cursor: pointer; padding: 1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; }
 .mpb button small { font: 500 0.95rem var(--font-body); color: var(--muted); }
 .mpb button.on { border-color: var(--c333); }
 .mpb button:disabled { opacity: 0.4; cursor: default; }
@@ -1744,25 +1744,28 @@ if (typeof module !== "undefined") { module.exports = { teamCompute: teamCompute
   $("reload").addEventListener("click", function () { load(); });
   function maybePickMode() {
     var el = $("modepick");
-    if (!CFG.API || meta.mode || el.getAttribute("data-done")) { if (meta.mode) el.hidden = true; return; }
-    var local = ""; try { local = localStorage.getItem("stk-mode") || ""; } catch (e) {}
-    if (local) { meta.mode = local; return; }
+    if (el.getAttribute("data-done")) return;
+    if (!el.hidden && el.innerHTML) return;
+    var cur = meta.mode || ""; if (!cur) { try { cur = localStorage.getItem("stk-mode") || ""; } catch (e) {} }
+    var B = function (m, t, sub, dis) { return '<button type="button" data-mode="' + m + '"' + (dis ? " disabled" : "") + (cur === m ? ' class="on"' : "") + ">" + t + "<small>" + sub + (cur === m ? " · 이전에 사용" : "") + "</small></button>"; };
     el.hidden = false;
     el.innerHTML = '<div class="mp"><h2>어떤 대회에 쓰나요?</h2><div class="mpb">' +
-      '<button type="button" data-mode="team">스포츠클럽 팀 대회용<small>5세트 팀 대항 · 남/여 부문</small></button>' +
-      '<button type="button" data-mode="individual" class="on">스포츠클럽 개인전 대회용<small>3-3-3 · 3-6-3 · 사이클 · 종합</small></button>' +
-      '<button type="button" data-mode="association" disabled>협회 대회용<small>준비 중</small></button></div></div>';
+      B("team", "스포츠클럽 팀 대회용", "5세트 팀 대항 · 남/여 부문") +
+      B("individual", "스포츠클럽 개인전 대회용", "3-3-3 · 3-6-3 · 사이클 · 종합") +
+      B("association", "협회 대회용", "준비 중", true) + '</div></div>';
     el.onclick = function (e) {
-      var b = e.target.closest("[data-mode]");
-      if (!b || b.disabled) return;
-      meta.mode = b.getAttribute("data-mode");
-      try { localStorage.setItem("stk-mode", meta.mode); } catch (x) {}
-      kvPush("mode", meta.mode);
+      var bt = e.target.closest("[data-mode]");
+      if (!bt || bt.disabled) return;
+      var m = bt.getAttribute("data-mode");
+      meta.mode = m;
+      try { localStorage.setItem("stk-mode", m); } catch (x) {}
+      if (CFG.API) kvPush("mode", m);
       el.setAttribute("data-done", "1"); el.hidden = true; render();
     };
   }
   var _ingest = ingest;
   ingest = function (d) { _ingest(d); maybePickMode(); };
+  maybePickMode();
   render();
   load();
   setInterval(load, (CFG.POLL || 5) * 1000);
