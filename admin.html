@@ -22,11 +22,21 @@ td input{width:90px;padding:4px 6px}
 </style></head><body><main>
 <section><h1>스태킹 기록 입력</h1>
 <div class="row"><input id="key" type="password" placeholder="입력 비밀번호" style="flex:1;min-width:160px"><button id="saveKey">저장</button><a href="index.html" style="margin-left:auto">현황판 ▶</a></div>
-<div id="conn" class="muted"></div></section>
+<div class="row" style="margin-top:8px"><label><b>주심 이름</b> <input id="ref" placeholder="처음 한 번 입력" style="width:140px"></label><button id="refSave">확인</button><span class="muted" id="refNote"></span></div>
+<div id="conn" class="muted"></div>
+<p class="muted">2곳 이상에서 동시에 입력해도 됩니다. 각 장소의 입력 페이지에서 주심 이름을 넣으면, 누가 무엇을 입력했는지 시트 "기록로그" 탭과 아래 "최근 입력"에 남습니다.</p></section>
+
+<section><h2>최근 입력 (모든 장소)</h2><table id="logt"><tbody></tbody></table></section>
+
+<section><h2>대회 유형·방식</h2>
+<div class="row"><label>유형 <select id="mode"><option value="">선택 안 함</option><option value="individual">스포츠클럽 개인전</option><option value="team">스포츠클럽 팀 대회</option></select></label>
+<label>진행 <select id="fmt"><option value="league">리그전(5세트 모두)</option><option value="tournament">토너먼트(3세트 선승)</option></select></label>
+<label>순위 기준 <select id="rankby"><option value="points">포인트(세트 승)</option><option value="wins">승(경기 승)</option></select></label></div>
+<p class="muted">진행·순위 기준은 팀 대회에서만 쓰입니다.</p></section>
 
 <section><h2>진행 단계</h2><div class="row seg" id="stages"></div></section>
 
-<section><h2>개별 입력</h2>
+<section class="indiv"><h2>개별 입력</h2>
 <div class="row seg" id="kind"><button data-k="t333" class="on">3-3-3</button><button data-k="t363">3-6-3</button><button data-k="cycle">사이클</button></div>
 <div class="row" style="margin-top:10px">
 <input id="no" class="big" inputmode="numeric" placeholder="번호" autocomplete="off">
@@ -36,36 +46,67 @@ td input{width:90px;padding:4px 6px}
 <table id="log"><thead><tr><th>시각</th><th>종목</th><th>선수</th><th>기록</th><th></th></tr></thead><tbody></tbody></table>
 <p class="muted">번호를 치고 Enter → 기록을 치고 Enter 로 저장됩니다. 기록란을 비우고 저장하면 그 기록이 지워집니다.</p></section>
 
-<section><h2>이벤트 경기 승리 팀</h2><div id="matches" class="row"></div></section>
+<section class="indiv"><h2>이벤트 경기 승리 팀</h2><div id="matches" class="row"></div></section>
 
-<section><h2>사진으로 입력 (선택)</h2>
+<section id="rosterSec"><h2>개인전 선수 명단</h2>
+<div class="row"><input id="r-no" placeholder="번호" style="width:80px" inputmode="numeric"><input id="r-sch" placeholder="학교(예: 수입초등학교)" style="flex:1;min-width:150px"><input id="r-gr" placeholder="학년" style="width:70px" inputmode="numeric"><input id="r-nm" placeholder="이름" style="width:110px">
+<label class="muted"><input type="checkbox" id="r-ab"> 결석</label><button class="p" id="r-save">저장</button></div>
+<div id="r-msg" class="muted"></div>
+<table id="r-list"><thead><tr><th>번호</th><th>학교</th><th>학년</th><th>이름</th><th>결석</th><th></th></tr></thead><tbody></tbody></table>
+<p class="muted">번호가 이미 있으면 수정, 없으면 추가됩니다. 많은 인원은 아래 "엑셀 일괄 입력"이나 구글 시트의 <b>선수</b> 탭에 직접 붙여 넣으세요.</p></section>
+
+<section id="teamSec"><h2>팀 대회 경기</h2>
+<div class="row"><input id="m-div" placeholder="부문(남/여)" style="width:100px"><input id="m-id" placeholder="경기ID(예: m1)" style="width:110px"><input id="m-lb" placeholder="경기명" style="width:130px"><input id="m-a" placeholder='A팀 (또는 "승:m1")' style="flex:1;min-width:120px"><input id="m-b" placeholder="B팀" style="flex:1;min-width:120px"><button id="m-add">경기 추가</button></div>
+<div id="matches2"></div>
+<p class="muted">세트마다 이긴 쪽(A/B)을 고르세요. 토너먼트에서 A팀/B팀 칸에 <b>승:경기ID</b> 또는 <b>패:경기ID</b>를 적으면 그 경기의 승자/패자가 자동으로 들어갑니다. 팀 명단은 시트의 <b>팀</b> 탭이나 엑셀(시트 이름 "팀", "경기")로 올립니다.</p></section>
+
+<section class="indiv"><h2>사진으로 입력 (선택)</h2>
 <div class="row"><select id="pkind"><option value="t333">3-3-3</option><option value="t363">3-6-3</option><option value="cycle">사이클</option></select>
 <input type="file" id="photo" accept="image/*" multiple></div>
 <table id="pres"><tbody></tbody></table>
 <p class="muted">API 키를 설정한 경우에만 동작합니다. 읽은 값은 아래 확인 칸에 채워지며, 눈으로 확인한 뒤 "저장"을 눌러야 반영됩니다.</p></section>
 
 <section><h2>엑셀 일괄 입력</h2>
-<div class="row"><button id="tpl">양식 내려받기</button><input type="file" id="xl" accept=".xlsx,.xls,.csv">
-<select id="mode"><option value="merge">기존 데이터에 병합</option><option value="replace">전체 교체</option></select></div>
+<div class="row"><button id="tpl">개인전 양식</button><button id="tpl2">팀 대회 양식</button><input type="file" id="xl" accept=".xlsx,.xls,.csv">
+<select id="xmode"><option value="merge">기존 데이터에 병합</option><option value="replace">전체 교체</option></select></div>
 <div id="xprev" class="muted"></div>
 <button class="p" id="xgo" disabled>시트에 반영</button>
 <p class="muted">열 이름: 번호, 학교, 학년, 이름, 결석, 3-3-3, 3-6-3, 사이클. 빈 칸은 건드리지 않습니다(병합일 때).</p></section>
 </main>
 <script>
 var CFG=window.STK||{},$=function(i){return document.getElementById(i)},players=[],kind="t333",KN={t333:"3-3-3",t363:"3-6-3",cycle:"사이클"};
-var STAGES=[["ready","준비"],["s333","3-3-3"],["s363","3-6-3"],["event","이벤트"],["cycle","사이클"],["award","시상"],["photo","포토"]];
+var STAGES=[["ready","준비"],["s333","3-3-3"],["s363","3-6-3"],["event","이벤트"],["cycle","사이클"],["match","팀경기"],["award","시상"],["photo","포토"]];
 function say(t,c){$("msg").textContent=t;$("msg").className=c||""}
 function key(){try{return localStorage.getItem("stk-key")||""}catch(e){return""}}
 $("key").value=key();$("saveKey").onclick=function(){try{localStorage.setItem("stk-key",$("key").value)}catch(e){}say("저장했어요","ok")};
+function ref(){try{return localStorage.getItem("stk-ref")||""}catch(e){return""}}
+function askRef(){var n=(prompt("주심 이름을 입력하세요")||"").trim();if(n){try{localStorage.setItem("stk-ref",n)}catch(e){}$("ref").value=n;$("refNote").textContent="입력자: "+n}return n}
+$("ref").value=ref();$("refNote").textContent=ref()?"입력자: "+ref():"주심 이름을 입력해야 기록할 수 있어요";
+$("refSave").onclick=function(){var n=$("ref").value.trim();if(!n){say("주심 이름을 입력하세요","bad");return}try{localStorage.setItem("stk-ref",n)}catch(e){}$("refNote").textContent="입력자: "+n;say("확인했어요","ok")};
+function pollLog(){if(!CFG.API)return;fetch(CFG.API+"?action=log&t="+Date.now()).then(function(r){return r.json()}).then(function(j){$("logt").tBodies[0].innerHTML=(j.log||[]).map(function(x){return "<tr><td>"+x.t+"</td><td><b>"+x.ref+"</b></td><td>"+x.act+"</td><td>"+x.what+"</td></tr>"}).join("")}).catch(function(){})}
+setInterval(pollLog,5000);
 function api(body){
+  if(body.action!=="ping"&&!ref()){var rr=($("ref").value||"").trim();if(rr){try{localStorage.setItem("stk-ref",rr)}catch(e){}}else{$("ref").focus();return Promise.reject(new Error("주심 이름을 먼저 입력하세요"))}}
+  body.ref=ref();
   if(!CFG.API)return Promise.reject(new Error("config.js 에 API 주소가 없어요"));
   body.key=key();
   return fetch(CFG.API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error||"실패");return j});
 }
+var S={};
+function fillCfg(){$("mode").value=S.mode||"";$("fmt").value=(S.team&&S.team.format)||"league";$("rankby").value=(S.team&&S.team.rankBy)||"points"}
+function renderRoster(){
+  $("r-list").tBodies[0].innerHTML=(S.players||[]).map(function(p){return "<tr><td>"+p.no+"</td><td>"+(p.school||"")+"</td><td>"+(p.grade||"")+"</td><td>"+p.name+"</td><td>"+(p.absent?"결석":"")+"</td><td><button data-e=\""+p.no+"\">수정</button></td></tr>"}).join("");
+  $("rosterSec").style.display=S.mode==="team"?"none":"";
+}
+function renderMatches(){
+  [].forEach.call(document.querySelectorAll(".indiv"),function(el){el.style.display=S.mode==="team"?"none":""});
+  var T=S.team||{matches:[]};$("teamSec").style.display=S.mode==="team"?"":"none";
+  $("matches2").innerHTML="<table><tbody>"+T.matches.map(function(m){var sel=[1,2,3,4,5].map(function(i){var v=(m.sets||[])[i-1]||"";return "<select data-m=\""+m.id+"\" data-i=\""+i+"\"><option value=\"\">"+i+"세트 -</option><option value=\"A\""+(v==="A"?" selected":"")+">"+i+" A승</option><option value=\"B\""+(v==="B"?" selected":"")+">"+i+" B승</option></select>"}).join(" ");return "<tr><td><b>"+(m.div||"")+" "+m.label+"</b><br><span class=\"muted\">A "+m.a+" · B "+m.b+"</span></td><td>"+sel+"</td></tr>"}).join("")+"</tbody></table>";
+}
 function load(){
   if(!CFG.API){$("conn").textContent="API 주소가 비어 있어 입력할 수 없어요 (config.js 확인)";return Promise.resolve()}
   return fetch(CFG.API+"?action=state&t="+Date.now()).then(function(r){return r.json()}).then(function(d){
-    players=d.players||[];$("conn").textContent="연결됨 · 선수 "+players.length+"명 · 단계 "+d.stage;
+    S=d;players=d.players||[];fillCfg();renderRoster();renderMatches();$("conn").textContent="연결됨 · 선수 "+players.length+"명 · 단계 "+d.stage;
     $("stages").innerHTML=STAGES.map(function(s){return '<button data-s="'+s[0]+'" class="'+(s[0]===d.stage?"on":"")+'">'+s[1]+"</button>"}).join("");
     var j=d.jumbo||{teams:[],matches:[]},tn=j.teams.map(function(t){return t});
     $("matches").innerHTML=j.matches.map(function(m){
@@ -73,6 +114,14 @@ function load(){
       return '<label class="muted">'+m.label+' <select data-m="'+m.id+'">'+opts+"</select></label>"}).join("");
   }).catch(function(){$("conn").textContent="불러오지 못했어요"});
 }
+$("mode").onchange=function(){api({action:"setKV",k:"mode",v:$("mode").value}).then(load).catch(function(x){say(x.message,"bad")})};
+$("fmt").onchange=function(){api({action:"setKV",k:"format",v:$("fmt").value}).then(function(){say("저장했어요","ok")}).catch(function(x){say(x.message,"bad")})};
+$("rankby").onchange=function(){api({action:"setKV",k:"rankBy",v:$("rankby").value}).then(function(){say("저장했어요","ok")}).catch(function(x){say(x.message,"bad")})};
+$("matches2").onchange=function(e){var d=e.target.dataset;if(!d.m)return;api({action:"setSet",match:d.m,set:d.i,value:e.target.value}).then(function(){say("저장했어요","ok")}).catch(function(x){say(x.message,"bad")})};
+$("m-add").onclick=function(){api({action:"addMatch",id:$("m-id").value,div:$("m-div").value,label:$("m-lb").value,a:$("m-a").value,b:$("m-b").value}).then(function(){["m-id","m-lb","m-a","m-b"].forEach(function(i){$(i).value=""});return load()}).catch(function(x){say(x.message,"bad")})};
+$("r-list").onclick=function(e){var n=e.target.dataset.e;if(!n)return;var p=find(n);if(!p)return;$("r-no").value=p.no;$("r-sch").value=p.school||"";$("r-gr").value=p.grade||"";$("r-nm").value=p.name||"";$("r-ab").checked=!!p.absent;$("r-nm").focus()};
+$("r-save").onclick=function(){var no=$("r-no").value.replace(/\D/g,"");if(!no||!$("r-nm").value){$("r-msg").textContent="번호와 이름을 입력하세요";return}
+  api({action:"bulk",mode:"merge",rows:[{no:("0"+no).slice(-2),school:$("r-sch").value,grade:$("r-gr").value,name:$("r-nm").value,absent:$("r-ab").checked}]}).then(function(){$("r-msg").textContent="저장했어요";["r-no","r-nm"].forEach(function(i){$(""+i).value=""});$("r-ab").checked=false;return load()}).catch(function(x){$("r-msg").textContent=x.message})};
 $("stages").onclick=function(e){var s=e.target.dataset.s;if(!s)return;api({action:"setStage",stage:s}).then(load).catch(function(x){say(x.message,"bad")})};
 $("matches").onchange=function(e){var m=e.target.dataset.m;if(!m)return;api({action:"setWinner",match:m,team:e.target.value}).then(function(){say("저장했어요","ok")}).catch(function(x){say(x.message,"bad")})};
 $("kind").onclick=function(e){var k=e.target.dataset.k;if(!k)return;kind=k;[].forEach.call($("kind").children,function(b){b.classList.toggle("on",b.dataset.k===k)});$("no").focus()};
@@ -97,23 +146,33 @@ function send(){
 }
 
 /* ----- excel ----- */
-var HEAD={"번호":"no","학교":"school","학년":"grade","이름":"name","결석":"absent","3-3-3":"t333","3-6-3":"t363","사이클":"cycle"},rowsX=[];
+var teamX=null,matchX=null,HEAD={"번호":"no","학교":"school","학년":"grade","이름":"name","결석":"absent","3-3-3":"t333","3-6-3":"t363","사이클":"cycle"},rowsX=[];
 $("tpl").onclick=function(){
   var ws=XLSX.utils.aoa_to_sheet([["번호","학교","학년","이름","결석","3-3-3","3-6-3","사이클"],["01","강하초등학교",2,"홍길동","","","",""]]),wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,ws,"선수");XLSX.writeFile(wb,"스태킹_양식.xlsx")};
+$("tpl2").onclick=function(){
+  var wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["부문","팀명","선수1","선수2","선수3","선수4","선수5"],["남","수입초 A","","","","",""],["여","수입초 B","","","","",""]]),"팀");
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["경기ID","부문","경기명","A팀","B팀","1세트","2세트","3세트","4세트","5세트"],["m1","남","남자부 1경기","수입초 A","강하초 A","","","","",""],["f","남","남자부 결승","승:m1","승:m2","","","","",""]]),"경기");
+  XLSX.writeFile(wb,"팀대회_양식.xlsx")};
 $("xl").onchange=function(e){var f=e.target.files[0];if(!f)return;
   var rd=new FileReader();rd.onload=function(){
-    var wb=XLSX.read(rd.result,{type:"array"}),ws=wb.Sheets["선수"]||wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{defval:""});
+    var wb=XLSX.read(rd.result,{type:"array"});
+    teamX=null;matchX=null;
+    if(wb.Sheets["팀"]){teamX=XLSX.utils.sheet_to_json(wb.Sheets["팀"],{defval:""}).map(function(r){var m=[];["선수1","선수2","선수3","선수4","선수5"].forEach(function(k){if(String(r[k]||"").trim())m.push(String(r[k]).trim())});return{div:String(r["부문"]||""),name:String(r["팀명"]||""),members:m}}).filter(function(x){return x.name})}
+    if(wb.Sheets["경기"]){matchX=XLSX.utils.sheet_to_json(wb.Sheets["경기"],{defval:""}).map(function(r){return{id:String(r["경기ID"]||""),div:String(r["부문"]||""),label:String(r["경기명"]||""),a:String(r["A팀"]||""),b:String(r["B팀"]||""),sets:[1,2,3,4,5].map(function(i){return String(r[i+"세트"]||"").trim().toUpperCase()})}}).filter(function(x){return x.id})}
+    var ws=wb.Sheets["선수"]||(teamX||matchX?null:wb.Sheets[wb.SheetNames[0]]),rows=ws?XLSX.utils.sheet_to_json(ws,{defval:""}):[];
     rowsX=rows.map(function(r){var o={};Object.keys(r).forEach(function(k){var f=HEAD[String(k).trim()];if(f)o[f]=r[k]});
       if(o.no===""||o.no===undefined)return null;o.no=("0"+String(o.no).replace(/\D/g,"")).slice(-2);
       ["t333","t363","cycle"].forEach(function(f){if(o[f]!==""&&o[f]!==undefined){var n=parseFloat(String(o[f]).replace(",","."));o[f]=n>0?Math.round(n*1000)/1000:""}});
       if(o.absent!==undefined)o.absent=String(o.absent).trim()!==""&&String(o.absent).trim()!=="0";return o}).filter(Boolean);
-    $("xprev").textContent=rowsX.length+"명을 읽었어요. 예: "+rowsX.slice(0,3).map(function(o){return o.no+" "+(o.name||"")}).join(", ");$("xgo").disabled=!rowsX.length};
+    $("xprev").textContent=[rowsX.length?rowsX.length+"명(예: "+rowsX.slice(0,3).map(function(o){return o.no+" "+(o.name||"")}).join(", ")+")":"",teamX?"팀 "+teamX.length+"개":"",matchX?"경기 "+matchX.length+"개":""].filter(Boolean).join(" · ")+"를 읽었어요";$("xgo").disabled=!(rowsX.length||teamX||matchX)};
   rd.readAsArrayBuffer(f)};
 $("xgo").onclick=function(){
-  if($("mode").value==="replace"&&!confirm("전체 교체합니다. 계속할까요?"))return;
+  if($("xmode").value==="replace"&&!confirm("전체 교체합니다. 계속할까요?"))return;
   $("xgo").disabled=true;
-  api({action:"bulk",rows:rowsX,mode:$("mode").value}).then(function(j){$("xprev").textContent=j.count+"명 반영했어요";return load()}).catch(function(x){$("xprev").textContent=x.message}).then(function(){$("xgo").disabled=false})};
+  var md=$("xmode").value,jobs=[];if(rowsX.length)jobs.push(api({action:"bulk",rows:rowsX,mode:md}));if(teamX)jobs.push(api({action:"bulkTeams",rows:teamX,mode:md}));if(matchX)jobs.push(api({action:"bulkMatches",rows:matchX,mode:md}));
+  Promise.all(jobs).then(function(){$("xprev").textContent="시트에 반영했어요";return load()}).catch(function(x){$("xprev").textContent=x.message}).then(function(){$("xgo").disabled=false})};
 
 /* ----- photo reading ----- */
 function shrink(file){return new Promise(function(res,rej){var im=new Image(),u=URL.createObjectURL(file);im.onload=function(){
@@ -130,5 +189,5 @@ $("photo").onchange=function(e){
         api({action:"setRecord",no:no,field:k,value:v}).then(function(){tr.innerHTML="<td colspan='5' class='ok'>"+no+"번 "+KN[k]+" "+v+" 저장</td>"}).catch(function(x){say(x.message,"bad")})};
     }).catch(function(x){tr.innerHTML="<td colspan='5' class='bad'>"+f.name+": "+x.message+"</td>"})})},Promise.resolve());
 };
-load();setTimeout(function(){$("no").focus()},300);
+load();pollLog();if(!ref()){setTimeout(function(){if(askRef())$("no").focus()},400)}else setTimeout(function(){$("no").focus()},300);
 </script></body></html>
